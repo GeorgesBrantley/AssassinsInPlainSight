@@ -1,5 +1,5 @@
 """Shared crowd, contracts, and server-authoritative practice combat."""
-from collections import deque
+from collections import Counter, deque
 import json
 import math
 from pathlib import Path
@@ -563,13 +563,17 @@ class Combat:
         if self.competitive and len(pool) == 2 and not candidates:
             candidates = eligible
         if self.competitive and candidates:
-            # Tied scores have equal odds. Higher ranks attract more hunters;
-            # independent draws allow multiple hunters and unassigned prey.
-            scores = sorted({p['score'] for p in pool})
-            weights = [(scores.index(p['score']) + 1) ** 2 for p in candidates]
-            actor['target_id'] = random.choices(candidates, weights=weights, k=1)[0]['id']
-        else:
-            actor['target_id'] = random.choice(candidates)['id'] if candidates else None
+            hunters = Counter(p['target_id'] for p in pool if p is not actor)
+            candidates = [p for p in candidates if hunters[p['id']] < 3]
+            scores = sorted((p['score'] for p in pool), reverse=True)
+            cutoff = scores[math.ceil(len(pool) * .4) - 1]
+            unhunted = [p for p in candidates if hunters[p['id']] == 0]
+            leaders = [p for p in candidates if p['score'] >= cutoff]
+            if random.random() < .7:
+                candidates = unhunted or leaders or candidates
+            else:
+                candidates = leaders or unhunted or candidates
+        actor['target_id'] = random.choice(candidates)['id'] if candidates else None
 
     def delay_target(self, actor, now, previous):
         actor.update(target_id=None,

@@ -1,4 +1,3 @@
-import random
 import time
 import unittest
 from types import SimpleNamespace
@@ -120,29 +119,35 @@ class GameModeTest(unittest.TestCase):
         self.advance(7)
         self.assertIsNone(hunter['target_id'])
 
-    def test_rank_weights_allow_multiple_hunters_and_unhunted_players(self):
-        for index, player in enumerate(self.players):
-            player['score'] = index*100
-        rng = random.Random(42)
-        counts = dict.fromkeys([p['id'] for p in self.players[1:]], 0)
-        with patch('combat.random.choices', side_effect=rng.choices):
-            for _ in range(1000):
-                self.world.assign(self.players[0], self.now)
-                counts[self.players[0]['target_id']] += 1
-            multiple = False
-            for _ in range(30):
-                for player in self.players:
-                    self.world.assign(player, self.now)
-                hunters = [self.world.pursuer_count(p) for p in self.players]
-                multiple |= hunters[-1] > 1 and hunters[0] == 0
-        self.assertGreater(counts['3'], counts['2'])
-        self.assertGreater(counts['2'], counts['1'])
-        self.assertTrue(multiple)
-        for player in self.players:
-            player['score'] = 0
-        with patch('combat.random.choices', return_value=[self.players[1]]) as choose:
-            self.world.assign(self.players[0], self.now)
-        self.assertEqual(choose.call_args.kwargs['weights'], [1, 1, 1])
+    def test_draw_prefers_unhunted_or_leaders_and_includes_cutoff_ties(self):
+        hunter, low, first, tied = self.players
+        for player, score in zip(self.players, (100, 0, 50, 50)):
+            player['score'] = score
+        low['target_id'] = first['id']
+        first['target_id'] = tied['id']
+        for roll, expected in ((.6999, [low]), (.70, [first, tied])):
+            with patch('combat.random.random', return_value=roll), patch(
+                'combat.random.choice', side_effect=lambda pool: pool[0]
+            ) as choice:
+                self.world.assign(hunter, self.now)
+                self.assertEqual(choice.call_args.args[0], expected)
+
+    def test_capped_leader_is_skipped_even_when_both_groups_are_empty(self):
+        hunter, leader, alternate, fourth = self.players
+        fifth = dict(fourth, id='4')
+        self.server.players[4] = fifth
+        hunter['score'] = leader['score'] = 100
+        for player in (alternate, fourth, fifth):
+            player['target_id'] = leader['id']
+        leader['target_id'] = alternate['id']
+        fourth['dead_until'] = fifth['dead_until'] = self.now + 6
+        for roll in (0, .99):
+            with patch('combat.random.random', return_value=roll):
+                self.world.assign(hunter, self.now)
+                self.assertEqual(hunter['target_id'], alternate['id'])
+        alternate['dead_until'] = self.now + 6
+        self.world.assign(hunter, self.now)
+        self.assertIsNone(hunter['target_id'])
 
     def test_mode_selection_permissions_validation_and_readiness(self):
         # Exercise lobby methods without starting or stopping a server.

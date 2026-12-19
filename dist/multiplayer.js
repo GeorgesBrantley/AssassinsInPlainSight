@@ -351,7 +351,7 @@ class Multiplayer {
     modePicker.value=this.lobbyPending?.mode ?? lobby.gameMode;
     modePicker.disabled=!lobbyOpen || pending || !me || lobby.leader!==this.id;
     this.$("lobby-mode-help").textContent=lobby.gameMode==="competitive"
-      ? "Players only · Leaders attract more hunters · New target on stun · 3–10s between winning contracts · Requires 2 players."
+      ? "Players only · 70% unhunted · 30% top 40% · Max 3 hunters per target · New target on stun · 3–10s between winning contracts · Requires 2 players."
       : "Practice rival enabled · Citizens can be targets. Changing mode clears everyone’s ready status.";
     const rulePicker=this.$("lobby-rule");
     rulePicker.value=this.lobbyPending?.rule ?? lobby.matchRule;
