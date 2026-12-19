@@ -34,7 +34,7 @@ Accounts and sessions persist in `data/bellward.sqlite3`, which is excluded from
 
 New accounts start with **1 gold coin**. Open **Unlocks** from the main menu or lobby to purchase assassins and abilities at the listed prices. See the [unlock price list](UNLOCKS.md) for details. The pricing update relocks previous purchases once and preserves each account’s current gold balance. New purchases and gold persist across logins and server restarts.
 
-The first six assassins, Smoke Cloud, and Disguise are available immediately. The other twelve assassins and seven abilities require an unlock. Every ability has its own icon in the lobby, collection, and in-game loadout.
+The first six assassins, Smoke Cloud, and Disguise are available immediately. The other twelve assassins and eight abilities require an unlock. Every ability has its own icon in the lobby, collection, and in-game loadout.
 
 Joining reserves an available owned assassin; change it in the lobby before readying up. Each assassin can be claimed by only one player. Locked assassins and abilities cannot be selected, and the server validates ownership even for direct API requests. Purchases are atomic, so duplicate requests cannot charge twice or spend below zero.
 
@@ -58,6 +58,7 @@ Use **1** and **2** to activate your equipped powers. Attacks and targeted power
 | Smoke Cloud | Creates a wide, opaque cloud of smoke for 4 seconds. | 15s |
 | Disguise | Copies the focused character’s appearance for 15 seconds from up to 12 units away. | 15s |
 | Firecrackers | Sends citizens within 4 units sprinting for 4 seconds. | 25s |
+| Hunter Vision | Glow white for 4 seconds while seeing your target in red, other players in blue, and your pursuers in orange. | 18s |
 | Invisibility Potion | Vanish for 6 seconds with a burst on activation and reappearance. Instantly fills stealth to 150 (Incognito) and holds it there until invisibility ends. Attacks, stuns, blending, and other abilities are blocked while invisible; movement is allowed. | 20s |
 | Cult | Gives citizens within 8 units your current appearance for the rest of the match. | 25s |
 | Sprint Boost | Doubles walking and running speed for 10 seconds. | 15s |
@@ -130,6 +131,17 @@ Accounts and multiplayer require the Python process and persistent storage. Serv
 
 For public hosting, run `server.py` behind an HTTPS reverse proxy, preserve same-origin `/api/*` routes, disable proxy buffering for `/api/events`, and set `BELLWARD_SECURE_COOKIES=1`. Use one server process for the shared city and keep its database on a persistent volume. This is a small-server implementation with client collision checks and server movement bounds/speed checks, not a distributed authoritative simulation.
 
+### Sizing a ten-player city
+
+The checked-in Fly configuration uses one shared CPU and 512 MB of RAM. For sustained ten-player matches, I recommend a single `performance-1x` Machine with 2 GB of RAM in the region nearest the players. Fly's [CPU quotas](https://fly.io/docs/machines/cpu-performance/) give a shared CPU a 6.25% baseline after its burst allowance runs out. Check [regional pricing](https://fly.io/docs/about/pricing/) before changing the VM. Keep one process and one attached database volume because separate processes would run independent matches.
+
+Run `PYTHONPATH=. python3 tests/test_event_frames.py` from the repository root for a repeatable in-memory benchmark on both maps. It simulates 300 updates at 10 Hz with 10 viewers and 150 citizens. It measures simulation, snapshot generation and compression. HTTP movement requests, SQLite sessions, network latency and browser rendering are outside this benchmark.
+
+The server shares the serialized citizen list within each simulation tick and sends each viewer a private contract and loadout. Browsers advertising gzip receive an individually flushed stream. In a local run, all ten streams together used about 1.3 MB/s with gzip and 7.2 MB/s without it. For a hosted trial, verify `Content-Encoding: gzip` on `/api/events`, check that events arrive roughly every 100 ms, and monitor CPU throttling, memory and outbound traffic over several consecutive matches. Include a crowded square, combat and simultaneous movement.
+
+### Checks
+
 Run integration checks with `python3 -m unittest discover -s tests` (or `npm test`).
 Run walking-group movement and blue-zone simulations with `node tests/walking-groups.cjs`.
 Run bench placement and seated animation checks with `node tests/benches.cjs`.
+Run `node tests/figures.cjs` to exercise the 18 shared player and citizen models, both detail levels, action poses and a 160-character scene. Full-detail models supply the roster, unlock, lobby and target portraits. Beyond 22 units of camera depth, characters use simpler meshes with the same animation rig.

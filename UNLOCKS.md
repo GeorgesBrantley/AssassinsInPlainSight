@@ -1,6 +1,6 @@
 # Assassins in Plain Sight unlocks
 
-Every account starts with **1 gold coin**. Items priced at **0** are available immediately. Other items can be purchased from the **Unlocks** menu at the listed price. There is no match-score requirement. Buying all twelve paid assassins and all seven paid abilities costs **167 gold coins**.
+Every account starts with **1 gold coin**. Items priced at **0** are available immediately. Other items can be purchased from the **Unlocks** menu at the listed price. There is no match-score requirement. Buying all twelve paid assassins and all eight paid abilities costs **172 gold coins**.
 
 ## Assassin models
 
@@ -29,6 +29,7 @@ Every account starts with **1 gold coin**. Items priced at **0** are available i
 
 | Ability | Effect | Cooldown | Unlock cost (gold coins) |
 | --- | --- | ---: | ---: |
+| Hunter Vision | For 4 seconds, glow white while seeing your target in red, other players in blue, and your pursuers in orange. | 18 s | 5 |
 | Smoke Cloud | Creates a wide, opaque smoke cloud for 4 seconds. | 15 s | 0 |
 | Disguise | Copies a targeted character’s appearance for 15 seconds from up to 12 units away. | 15 s | 0 |
 | Firecrackers | Sends citizens within 4 units sprinting for 4 seconds. | 25 s | 5 |

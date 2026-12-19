@@ -13,6 +13,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import zlib
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -25,6 +26,15 @@ ABILITY_COSTS = {key: power['cost'] for key, power in POWERS.items()}
 MATCH_RULES = {'time-120': 120, 'time-300': 300, 'time-600': 600,
                'score-500': 500, 'score-1000': 1000, 'score-1500': 1500}
 RESULTS_SECONDS = 10
+EVENT_INTERVAL = .1
+
+
+def event_compressor(accept_encoding):
+    # Only opt in when the client explicitly accepts gzip. Each stream has its
+    # own dictionary and flushes after every event so EventSource never waits.
+    if 'gzip' in (item.strip().lower() for item in accept_encoding.split(',')):
+        return zlib.compressobj(level=1, wbits=16 + zlib.MAX_WBITS)
+    return None
 
 
 def migrate_unlocks(db):
@@ -43,6 +53,8 @@ def migrate_unlocks(db):
 
 class CityServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
+    crowd_tick = None
 
     def __init__(self, address, database):
         self.database = str(database)
@@ -112,18 +124,40 @@ class CityServer(ThreadingHTTPServer):
             db.execute('INSERT INTO unlocks VALUES (?, ?, ?)', (user_id, kind, item))
         return self.progression(user_id)
 
-    def snapshot(self):
+    def advance_world(self):
         now = time.monotonic()
+        for key, player in list(self.players.items()):
+            if now - player['seen'] > 15:
+                del self.players[key]
+        self.advance_lobby(now)
+        if self.phase == 'playing':
+            self.combat.advance()
+            self.advance_lobby()
+
+    def snapshot(self):
         with self.lock:
-            for key, player in list(self.players.items()):
-                if now - player['seen'] > 15:
-                    del self.players[key]
-            self.advance_lobby(now)
-            if self.phase == 'playing':
-                self.combat.advance()
-                self.advance_lobby()
+            self.advance_world()
             return [self.combat.public(p) for p in self.players.values()]
 
+    def event_frame(self, player):
+        """Build one SSE event under the world lock. Only NPCs are shared."""
+        players = self.snapshot()
+        world = self.combat
+        tick = (self.world_revision, world.last)
+        if self.crowd_tick != tick or self.phase != 'playing':
+            self.crowd_json = json.dumps([world.public(a) for a in world.npcs.values()],
+                                         separators=(',', ':')).encode()
+            self.crowd_tick = tick
+        # Disguises, powers, contracts and private notices must reflect the
+        # requesting viewer, even for two connections on the same tick.
+        fields = dict(players=players, lobby=self.lobby(player), self=world.state(player),
+                      walking_groups=[{k: g[k] for k in ('number', 'x', 'z', 'angle')}
+                                      for g in world.walking_groups.values()],
+                      bot=None if world.competitive else world.public(world.bot),
+                      effects=world.visible_effects() if self.phase == 'playing' else [],
+                      kill_feed=world.recent_kills() if self.phase == 'playing' else [])
+        encoded = json.dumps(fields, separators=(',', ':')).encode()
+        return b'data: ' + encoded[:-1] + b',"npcs":' + self.crowd_json + b'}\n\n'
 
     def advance_lobby(self, now=None):
         now = time.monotonic() if now is None else now
@@ -338,7 +372,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path == '/api/join':
                 outfit = data.get('outfit')
                 with self.server.lock:
-                    self.server.snapshot()
+                    self.server.advance_world()
                     if self.server.phase != 'lobby':
                         raise APIError(409, 'A match is underway. Join when the lobby reopens.')
                     if user_id in self.server.players:
@@ -359,7 +393,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.json_response({'player': {k: player[k] for k in ('id', 'x', 'z', 'angle')}})
             if path in ('/api/move', '/api/leave', '/api/action', '/api/ready', '/api/character', '/api/powers', '/api/power', '/api/start', '/api/map', '/api/match-rule', '/api/game-mode'):
                 with self.server.lock:
-                    self.server.snapshot()
+                    self.server.advance_world()
                     player = self.server.players.get(user_id)
                     if not player or player['token'] != token or data.get('id') != player['id']:
                         raise APIError(409, 'You have left the server. Join again to continue.')
@@ -408,10 +442,12 @@ class Handler(SimpleHTTPRequestHandler):
                     if self.server.phase != 'playing':
                         raise APIError(409, 'The match is not running.')
                     if path == '/api/power':
+                        self.server.crowd_tick = None
                         result = self.server.combat.use_power(player, data.get('slot'), data.get('victim'))
                         self.server.advance_lobby()
                         return self.json_response(result)
                     if path == '/api/action':
+                        self.server.crowd_tick = None
                         result = self.server.combat.action(player, data)
                         self.server.advance_lobby()
                         return self.json_response(result)
@@ -501,6 +537,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Content-Type', 'text/event-stream')
         self.send_header('Cache-Control', 'no-cache, no-transform')
         self.send_header('X-Accel-Buffering', 'no')
+        compressor = event_compressor(self.headers.get('Accept-Encoding', ''))
+        self.send_header('Vary', 'Accept-Encoding')
+        if compressor:
+            self.send_header('Content-Encoding', 'gzip')
         self.end_headers()
         self.connection.settimeout(10)
         while True:
@@ -509,19 +549,14 @@ class Handler(SimpleHTTPRequestHandler):
                 if current is not player or player['stream'] != stream:
                     break
                 player['seen'] = time.monotonic()
-            with self.server.lock:
-                players = self.server.snapshot()
-                payload = json.dumps({'players': players, 'lobby': self.server.lobby(player),
-                    'walking_groups': [{k: g[k] for k in ('number', 'x', 'z', 'angle')}
-                                       for g in self.server.combat.walking_groups.values()],
-                    'npcs': [self.server.combat.public(a) for a in self.server.combat.npcs.values()],
-                    'bot': None if self.server.combat.competitive else self.server.combat.public(self.server.combat.bot),
-                    'effects': self.server.combat.visible_effects() if self.server.phase == 'playing' else [],
-                    'kill_feed': self.server.combat.recent_kills() if self.server.phase == 'playing' else [],
-                    'self': self.server.combat.state(player)})
-            self.wfile.write(f'data: {payload}\n\n'.encode())
+                payload = self.server.event_frame(player)
+            if compressor:
+                payload = compressor.compress(payload) + compressor.flush(zlib.Z_SYNC_FLUSH)
+            self.wfile.write(payload)
             self.wfile.flush()
-            time.sleep(.1)
+            time.sleep(EVENT_INTERVAL)
+        if compressor:
+            self.wfile.write(compressor.flush())
 
 
 if __name__ == '__main__':

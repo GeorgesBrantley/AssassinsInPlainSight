@@ -77,7 +77,7 @@ class MultiplayerTest(unittest.TestCase):
         self.assertEqual(initial['assassins'], list(range(6)))
         self.assertEqual(initial['abilities'], ['smoke', 'disguise'])
         self.assertEqual(initial['costs']['assassin'], [0, 0, 0, 0, 0, 0, 5, 5, 5, 10, 10, 10, 10, 10, 15, 15, 15, 15])
-        self.assertEqual(initial['costs']['ability'], dict(smoke=0, disguise=0, firecrackers=5,
+        self.assertEqual(initial['costs']['ability'], dict(hunter_vision=5, smoke=0, disguise=0, firecrackers=5,
                          invisibility=5, cult=10, sprint=2, decoy=5, mute=10, gun=5))
         self.assertEqual(self.request('/api/join', {'outfit': 8}, cookie=cookie)[0], 403)
         player = self.request('/api/join', {}, cookie=cookie)[1]['player']

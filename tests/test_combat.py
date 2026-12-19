@@ -598,8 +598,26 @@ class CombatTest(unittest.TestCase):
                 self.assertIsNone(state['target_wait'])
                 self.assertEqual(state['stunned'], max(0, 4 - delay))
 
+    def test_hunter_vision_reveals_relationships_only_to_user(self):
+        other = dict(id='two', outfit=1, x=5, z=16, angle=0, stride=0, phase=0)
+        self.world.initialize(other)
+        self.server.players[2] = other
+        self.player['powers'] = ['hunter_vision', None]
+        self.player['target_id'] = other['id']
+        other['target_id'] = self.player['id']
+        with patch('combat.time.monotonic', return_value=1000) as clock:
+            self.world.use_power(self.player, 0)
+            self.assertTrue(self.world.public(self.player)['hunter_vision'])
+            self.assertEqual(self.world.state(self.player)['vision'], {'two': 'red', self.bot['id']: 'orange'})
+            self.assertEqual(self.world.state(other)['vision'], {})
+            self.bot['target_id'] = None
+            self.assertEqual(self.world.state(self.player)['vision'][self.bot['id']], 'blue')
+            clock.return_value = 1004
+            self.assertFalse(self.world.public(self.player)['hunter_vision'])
+            self.assertEqual(self.world.state(self.player)['vision'], {})
+
     def test_power_duration_and_cooldown_are_sequential(self):
-        powers = [('smoke', 4, 15), ('disguise', 15, 15), ('firecrackers', 4, 25),
+        powers = [('hunter_vision', 4, 18), ('smoke', 4, 15), ('disguise', 15, 15), ('firecrackers', 4, 25),
                   ('invisibility', 6, 20), ('cult', 0, 25)]
         citizen = next(iter(self.world.npcs.values()))
         citizen.update(x=5, z=16)

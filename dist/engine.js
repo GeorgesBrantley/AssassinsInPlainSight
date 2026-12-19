@@ -144,6 +144,8 @@ class Renderer {
     this.gl = gl;
     this.canvas = canvas;
     this.portrait = portrait;
+    this.parts=new Map();
+    this.visibleParts=[];
     this.staticBuffer = this.buffer();
     this.movingBuffer = this.buffer();
     this.glowBuffer = portrait ? null : this.buffer();
@@ -151,15 +153,26 @@ class Renderer {
       layout(location=0) in vec3 point;
       layout(location=1) in vec3 normal;
       layout(location=2) in vec3 tint;
+      layout(location=3) in vec4 placement;
+      layout(location=4) in vec4 rotation;
+      layout(location=5) in vec4 highlight;
+      uniform bool instanced;
       uniform mat4 view, camera, lightView;
       out vec3 surface, paint, shadePoint;
       out float distanceToEye;
+      vec3 rotatePart(vec3 p) {
+        float z = p.y * rotation.z + p.z * rotation.w;
+        return vec3(p.x * rotation.y + z * rotation.x,
+                    p.y * rotation.w - p.z * rotation.z,
+                    -p.x * rotation.x + z * rotation.y);
+      }
       void main() {
-        gl_Position = camera * vec4(point,1.0);
-        surface = normal;
-        paint = tint;
-        shadePoint = (lightView * vec4(point,1.0)).xyz * .5 + .5;
-        distanceToEye = -(view * vec4(point,1.0)).z;
+        vec3 world = instanced ? placement.xyz + placement.w * rotatePart(point) : point;
+        gl_Position = camera * vec4(world,1.0);
+        surface = instanced ? rotatePart(normal) : normal;
+        paint = instanced ? mix(tint,highlight.rgb,highlight.a) : tint;
+        shadePoint = (lightView * vec4(world,1.0)).xyz * .5 + .5;
+        distanceToEye = -(view * vec4(world,1.0)).z;
       }`, `#version 300 es
       precision highp float;
       uniform sampler2D shadowMap;
@@ -193,7 +206,7 @@ class Renderer {
         if (portrait) lit = paint * (vec3(.69,.67,.63) + vec3(.63,.54,.42) * facing);
         float fog = portrait ? 0. : .64 * (1. - exp(-pow(max(distanceToEye - 10.,0.) * .010,1.36)));
         outputColor = vec4(mix(lit,vec3(.78,.74,.61),fog),opacity);
-      }`, ["view","camera","lightView","shadowMap","shadows","portrait","groundGlow","opacity"]);
+      }`, ["instanced","view","camera","lightView","shadowMap","shadows","portrait","groundGlow","opacity"]);
     if (!portrait) {
       this.depth = this.program(`#version 300 es
         layout(location=0) in vec3 point;
@@ -281,12 +294,60 @@ class Renderer {
     const gl = this.gl;
     buffer.count = mesh.data.length / 9;
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer.vbo);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),streaming ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,mesh.data instanceof Float32Array ? mesh.data : new Float32Array(mesh.data),streaming ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
   }
   geometry(buffer) {
     const gl = this.gl;
     gl.bindVertexArray(buffer.vao);
     gl.drawArrays(gl.TRIANGLES,0,buffer.count);
+  }
+  // A model part is immutable. Upload its vertices once and stream three
+  // vec4s per visible instance (translation/scale yaw/pitch and tint).
+  append(part, x, y, z, yaw, scale, pitch, tint) {
+    let batch=this.parts.get(part);
+    if (!batch) {
+      const gl=this.gl;
+      batch=this.buffer();
+      this.upload(batch,part);
+      batch.transforms=new Float32Array(12*16);
+      batch.used=0;
+      batch.instances=gl.createBuffer();
+      gl.bindVertexArray(batch.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,batch.instances);
+      for (let i=0;i<3;i++) {
+        gl.enableVertexAttribArray(3+i);
+        gl.vertexAttribPointer(3+i,4,gl.FLOAT,false,48,16*i);
+        gl.vertexAttribDivisor(3+i,1);
+      }
+      this.parts.set(part,batch);
+    }
+    if (!batch.used) this.visibleParts.push(batch);
+    if (batch.used===batch.transforms.length) {
+      const next=new Float32Array(batch.used*2);
+      next.set(batch.transforms);
+      batch.transforms=next;
+    }
+    const offset=batch.used, data=batch.transforms;
+    data[offset]=x; data[offset+1]=y; data[offset+2]=z; data[offset+3]=scale;
+    data[offset+4]=Math.sin(yaw); data[offset+5]=Math.cos(yaw);
+    data[offset+6]=Math.sin(pitch); data[offset+7]=Math.cos(pitch);
+    if (tint) data.set(tint,offset+8);
+    else data[offset+11]=0;
+    batch.used+=12;
+  }
+  drawParts() {
+    if (!this.visibleParts.length) return;
+    const gl=this.gl, flag=this.scene.uniforms.instanced;
+    gl.uniform1i(flag,1);
+    for (const batch of this.visibleParts) {
+      gl.bindVertexArray(batch.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,batch.instances);
+      gl.bufferData(gl.ARRAY_BUFFER,batch.transforms,gl.STREAM_DRAW,0,batch.used);
+      gl.drawArraysInstanced(gl.TRIANGLES,0,batch.count,batch.used/12);
+      batch.used=0;
+    }
+    this.visibleParts.length=0;
+    gl.uniform1i(flag,0);
   }
   bake(mesh, casters, glow) {
     const gl = this.gl;
@@ -353,6 +414,7 @@ class Renderer {
     }
     this.upload(this.movingBuffer,mesh,true);
     this.geometry(this.movingBuffer);
+    this.drawParts();
     if (options.smoke?.data.length) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);

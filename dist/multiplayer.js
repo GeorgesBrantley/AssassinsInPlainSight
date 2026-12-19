@@ -1,6 +1,7 @@
 "use strict";
 
 const ABILITY_PATHS={
+  hunter_vision:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
   smoke:'M4 18h14a4 4 0 0 0 0-8 5 5 0 0 0-9-3 4 4 0 0 0-5 6 3 3 0 0 0 0 5Z',
   disguise:'M3 6c3-1 6 0 9 1 3-1 6-2 9-1 0 7-3 13-6 11l-3-2-3 2C6 19 3 13 3 6Zm4 4 3 1m7-1-3 1',
   firecrackers:'m12 3 2 6 7-2-4 6 4 5-7-1-3 5-2-7-6-1 5-4-2-6 6 3',
@@ -12,6 +13,15 @@ const ABILITY_PATHS={
   gun:'M3 7h18v5H10v8H5v-8H3V7m7 5h6v4h-6'
 };
 function abilityIcon(id) { return `<svg class="ability-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ABILITY_PATHS[id] || ABILITY_PATHS.disguise}"/></svg>`; }
+
+function sortedAbilities(catalog, progression) {
+  const owned=new Set(progression?.abilities || []), costs=progression?.costs?.ability || {};
+  return Object.entries(catalog).sort(([a],[b])=>{
+    const ownership=Number(owned.has(b))-Number(owned.has(a));
+    if (ownership || owned.has(a)) return ownership;
+    return (costs[a] ?? Infinity)-(costs[b] ?? Infinity);
+  });
+}
 
 
 class Multiplayer {
@@ -167,6 +177,7 @@ class Multiplayer {
       const progression=await this.request("/api/progression");
       if (this.username!==username || this.progression!==previousProgression) return;
       this.progression=progression;
+      this.renderedPowers=null;
       this.renderUnlocks();
       if (this.lobby) this.renderLobby(this.lobby);
     } catch(error) { this.$("unlock-message").textContent=error.message; }
@@ -178,7 +189,7 @@ class Multiplayer {
     this.$("gold-balance").textContent=this.progression.gold;
     for (const [kind,entries,owned] of [
       ["assassin",ROSTER.map((a,i)=>[i,a]),this.progression.assassins],
-      ["ability",Object.entries(this.lobby?.powers || {}),this.progression.abilities],
+      ["ability",sortedAbilities(this.lobby?.powers || {},this.progression),this.progression.abilities],
     ]) {
       this.$(kind==="assassin" ? "unlock-assassins" : "unlock-abilities").replaceChildren(...entries.map(([id,item])=>{
         const card=document.createElement("button");
@@ -427,14 +438,15 @@ class Multiplayer {
     const count=powers.filter(Boolean).length;
     this.$("ability-selection-status").textContent=`${count} / 2 selected · ${count===2 ? "Deselect an ability to choose another." : "Choose two to ready up."}`;
     const focused=document.activeElement?.closest("#ability-picker .ability-card")?.dataset.ability;
-    const cards=Object.entries(catalog).map(([id,power])=>{
+    const cards=sortedAbilities(catalog,this.progression).map(([id,power])=>{
       const card=document.createElement("button");
       card.type="button"; card.className="ability-card"; card.dataset.ability=id;
       card.innerHTML=abilityIcon(id);
       const name=document.createElement("strong"); name.textContent=power.name; card.append(name);
       const locked=!this.progression?.abilities.includes(id), slot=powers.indexOf(id), selected=slot!==-1;
       const status=document.createElement("small");
-      status.textContent=locked ? "Locked · 1 ◉ in Unlocks" : selected ? `✓ Selected · Key ${slot+1}` : "Select";
+      const cost=this.progression?.costs?.ability?.[id];
+      status.textContent=locked ? (cost===undefined ? "Locked" : `Locked · ${cost} ◉ in Unlocks`) : selected ? `✓ Selected · Key ${slot+1}` : "Select";
       card.append(status);
       card.disabled=disabled || locked || (!selected && count===2);
       card.setAttribute("aria-pressed",String(selected));
@@ -479,7 +491,7 @@ class Multiplayer {
       actor.bench=state.bench; actor.bench_seat=state.bench_seat;
       actor.haybale=state.haybale;
       actor.invisible=state.invisible;
-      actor.boosted=state.boosted;
+      actor.boosted=state.boosted; actor.hunter_vision=state.hunter_vision;
       actor.dead=state.dead; actor.stunned=state.stunned; actor.activity=state.activity;
       if (actor.revision!==state.revision) Object.assign(actor,state);
       actor.animation=state.animation;

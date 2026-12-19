@@ -49,487 +49,479 @@ const ROSTER = [
     coat:"#305b69", detail:"#c0c7c9", shirt:"#d6c4a2", trousers:"#404b5d", boot:"#4c3732", skin:"#ad795a", hair:"#593b2d", style:"prince" },
 ];
 
-function makeFigure(outfit) {
-  if (outfit.female) return makeTailoredFigure(outfit);
-  const body = new Mesh();
-  const { coat, detail, shirt, trousers, boot, skin, hair, style } = outfit;
-  const mail=style==="mail", royal=style==="king", prince=style==="prince", ranger=style==="ranger", mason=style==="beard";
-  const cut = (mesh,x,y,z,w,h,d,tint,rings,sides=6) => mesh.gem(x,y,z,w,h,d,tint,sides,Math.PI/6,.06,rings);
-  const middle = [[0,.87],[.42,.90],[.94,1],[1,.75]];
-  const lower=[[0,1],[.72,.74],[1,.73]];
-  const collar=outfit.cowl ?? (style==="hood" ? detail : ranger ? "#9b5240" : color(coat,1.1));
-  cut(body,0,.73,0,.30,.42,.183,coat,lower);
-  cut(body,0,1.04,0,.32,.53,.187,coat,middle);
-  cut(body,0,1.44,.008,.28,.155,.18,collar,[[0,1],[.50,.94],[1,.55]]);
-  cut(body,0,1.00,0,.256,.095,.190,boot,[[0,1],[1,1]]);
-  body.box(.016,1.025,-.181,.10,.055,.032,detail);
-  body.box(.016,1.040,-.201,.052,.022,.014,boot);
-  if (!mail && !royal && !prince) {
-    body.box(.153,1.05,.128,.14,.17,.10,color(boot,1.3),-.16);
-    body.box(.153,1.17,.127,.151,.043,.118,color(boot,1.48),-.16);
-  }
-
-  if (style === "hood") {
-    for (const sign of [-1,1]) {
-      body.quad([sign*.07,1.48,.183],[sign*.245,1.43,.150],[sign*.29,.79,.148],[sign*.07,.68,.224],color(coat,sign===1 ? .90 : 1.02),[sign*.27,.04,.96]);
-      const lining=outfit.cowl ? color(coat,1.17) : detail;
-      body.quad([0,1.49,.194],[sign*.07,1.48,.183],[sign*.07,.68,.224],[0,.76,.248],color(lining,sign===1 ? .82 : .91),[sign*.22,.06,.97]);
-      body.beam([sign*.075,.72,.230],[sign*.07,1.38,.196],.021,color(lining,.97));
-    }
-    body.beam([-.198,1.51,-.107],[.21,1.04,-.196],.082,color(boot,1.14),.029);
-  } else if (mason) {
-    const apron = color(boot,1.16);
-    body.quad([-.13,1.38,-.182],[-.22,.74,-.168],[.22,.74,-.168],[.13,1.38,-.182],color(apron,.94),[0,0,-1]);
-    body.beam([-.10,1.48,-.114],[.12,1.12,-.196],.047,color(apron,.89),.028);
-  } else if (style==="cap") {
-    for (const sign of [-1,1]) {
-      body.beam([sign*.129,1.48,-.112],[sign*.067,1.24,-.176],.032,detail,.018);
-      body.beam([sign*.067,1.24,-.176],[sign*.054,.78,-.166],.023,detail,.018);
-    }
-    for (let y=1.13;y<1.42;y+=.083) body.box(0,y,-.182,.045,.024,.023,detail);
-  } else if (mail) {
-    addSoldierGear(body,coat,detail,boot,lower,middle);
-  } else if (royal) {
-    const fur="#ddd1b3", velvet="#72363e";
-    cut(body,0,1.38,0,.35,.20,.218,fur,[[0,.97],[.28,1],[.78,.80],[1,.40]],9);
-    for (const sign of [-1,1]) {
-      body.quad([0,1.42,.210],[sign*.31,1.39,.115],[sign*.38,.77,.176],[0,.69,.264],color(velvet,sign===1 ? .93 : 1.08),[sign*.26,.13,1]);
-      body.beam([sign*.38,.77,.181],[0,.69,.269],.033,detail,.017);
-      body.beam([sign*.315,1.38,.124],[sign*.38,.77,.182],.026,detail,.018);
-      body.beam([sign*.21,1.43,-.173],[0,1.30,-.202],.029,detail,.018);
-      for (let i=0;i<3;i++) body.box(sign*(.07+i*.053),1.435+(i%2)*.036,-.196+i*.009,.018,.031,.013,"#786653");
-    }
-    body.gem(0,1.27,-.199,.049,.074,.033,detail,6);
-  } else if (prince) {
-    // A short mantle leaves the other shoulder and the doublet's fastenings visible.
-    garment(body,[[.87,.339,.239],[.91,.334,.237],[1.25,.298,.218],[1.44,.317,.164],[1.54,.113,.121]],
-      (row,side)=>side<2 || side>8 ? null : row===0 ? detail : "#576da0",.08);
-    body.beam([-.224,1.46,.058],[-.135,1.37,-.159],.116,"#576da0",.046);
-    body.gem(-.129,1.342,-.169,.051,.072,.032,detail,7);
-    body.gem(-.129,1.357,-.202,.025,.040,.014,"#538fa9",6);
-    for (const y of [1.145,1.218,1.291,1.364]) {
-      body.beam([-.060,y,-.176],[.060,y+.009,-.176],.022,detail,.024);
-    }
-  } else if (ranger) {
-    cut(body,0,1.452,0,.238,.116,.191,"#a85844",[[0,1],[.50,.78],[1,.60]],8);
-    body.quad([-.092,1.477,-.177],[.064,1.466,-.188],[.006,1.281,-.199],[-.060,1.362,-.198],"#b76a50",[0,0,-1]);
-    body.quad([-.089,1.50,.168],[.020,1.482,.179],[.145,1.225,.206],[.081,1.254,.211],"#9b5240",[0,0,1]);
-    body.beam([-.204,1.374,-.134],[.211,1.03,-.177],.086,"#858566",.033);
-    for (let i=0;i<4;i++) body.beam([-.125+i*.073,1.339-i*.061,-.176],[-.073+i*.073,1.320-i*.061,-.185],.013,detail);
-  } else {
-    body.beam([-.19,1.51,-.134],[.213,1.03,-.177],.081,detail,.04);
-  }
-
-  body.slabs(0,1.48,-.01,.073,.16,.08,skin,6,Math.PI/6);
-  const head = new Mesh();
-  cut(head,0,0,-.021,.153,.333,.139,skin,[[0,.65],[.24,.86],[.70,1],[.91,.95],[1,.61]],8);
-  const headDark = color(skin,.79);
-  head.gem(0,.081,-.126,.034,.106,.071,color(skin,1.05),5,.22,.06,[[0,.50],[.23,1],[1,.32]]);
-  for (const sign of [-1,1]) {
-    head.box(sign*.058,.146,-.144,.037,.017,.014,color(hair,.65));
-    head.box(sign*.058,.177,-.144,.046,.013,.013,hair);
-  }
-  head.box(0,.063,-.138,.058,.008,.008,headDark);
-  const wraps = [[0,.68],[.24,1],[.72,.95],[1,.62]];
-  if (style === "hood") {
-    const hood = color(outfit.cowl ?? coat,.93);
-    head.gem(0,.082,.064,.186,.283,.150,hood,7,.19,.08,wraps);
-    for (let i=0;i<8;i++) {
-      const a=-.16+i*.435, b=a+.435;
-      const rim = (t,r) => [Math.cos(t)*.171*r,.137+Math.sin(t)*.203*r,-.138-(Math.sin(t)+.2)*.025];
-      head.quad(rim(a,1),rim(b,1),rim(b,.82),rim(a,.82),i%3 ? color(detail,.89) : detail,[0,0,-1]);
-      head.quad(rim(a,1),[Math.cos(a)*.178,.145+Math.sin(a)*.20,.037],
-        [Math.cos(b)*.178,.145+Math.sin(b)*.20,.037],rim(b,1),hood,unit([Math.cos((a+b)/2),Math.sin((a+b)/2),-.14]));
-    }
-    head.beam([-.122,.115,-.14],[-.087,-.042,-.042],.039,hood);
-    head.beam([.122,.115,-.14],[.087,-.042,-.042],.039,hood);
-  } else if (mail) {
-    const helmet="#7a858c", edge="#b8c1be";
-    cut(head,0,.198,-.006,.176,.176,.157,helmet,[[0,1],[.48,.93],[.83,.67],[1,.21]],8);
-    cut(head,0,.181,-.006,.182,.043,.163,edge,[[0,1],[1,.98]],8);
-    cut(head,0,.018,.050,.163,.194,.123,coat,[[0,.86],[.25,1],[1,1]],8);
-    for (const sign of [-1,1]) {
-      head.beam([sign*.147,.219,-.089],[sign*.156,.048,-.065],.048,helmet,.045);
-      head.box(sign*.095,.195,-.150,.021,.023,.018,helmet);
-    }
-    head.beam([0,.228,-.158],[0,.093,-.174],.036,edge,.03);
-  } else if (style === "cap") {
-    cut(head,0,.236,-.013,.186,.099,.159,detail,[[0,.87],[.33,1],[1,.73]],8);
-    head.slabs(0,.234,-.046,.190,.035,.18,color(coat,.90),8,.09,.163);
-  } else {
-    cut(head,0,.218,-.019,.170,.126,.163,hair,[[0,1],[.53,.96],[1,.71]],8);
-    if (mason || royal) head.gem(0,royal ? -.064 : -.029,-.081,.120,royal ? .190 : .157,.084,hair,7,.03,.09,[[0,.67],[.44,1],[1,.92]]);
-    else head.gem(0,.101,.068,.148,.167,.104,hair,7,.23,.07);
-    if (royal) addCrown(head,detail,"#a74449",.082,.36);
-    if (prince) {
-      head.gem(0,.245,-.011,.175,.049,.168,detail,8,Math.PI/8,.05,[[0,1],[.45,1],[1,.95]]);
-      head.gem(0,.244,-.170,.042,.075,.030,detail,6);
-      head.gem(0,.258,-.197,.028,.044,.013,"#538fa9",6);
-    }
-    if (ranger) head.beam([-.102,.222,-.139],[.082,.271,-.140],.064,color(hair,1.34),.049);
-  }
-  const arms = [], legs = [];
-  for (const side of [-1,1]) {
-    const arm = new Mesh(), leg = new Mesh();
-    cut(arm,side*.032,-.397,.002,.094,.413,.102,mason ? skin : shirt,[[0,.61],[.55,.87],[.88,1],[1,.81]]);
-    cut(arm,0,mason ? -.249 : -.205,0,.108,mason ? .282 : .238,.118,mason ? shirt : coat,[[0,.83],[.63,1],[1,.79]]);
-    if (mason || mail) {
-      cut(arm,0,mason ? -.268 : -.378,0,mason ? .106 : .083,.058,mason ? .112 : .086,mason ? color(shirt,1.29) : detail,[[0,1],[1,.98]]);
-    }
-    if (mail) {
-      cut(arm,0,-.145,0,.118,.17,.127,detail,[[0,.76],[.38,1],[.8,.96],[1,.70]]);
-      cut(leg,0,-.46,0,.112,.112,.126,color(detail,.91),[[0,.63],[.43,1],[1,.85]]);
-    }
-    if (ranger) {
-      cut(arm,side*.026,-.403,-.006,.079,.113,.085,color(boot,1.27),[[0,.86],[.82,1],[1,.91]]);
-      arm.box(side*.026,-.331,-.090,.037,.020,.014,detail);
-    }
-    if (prince) {
-      cut(arm,side*.026,-.398,-.008,.078,.098,.085,coat,[[0,1],[1,1]]);
-      cut(arm,side*.026,-.399,-.008,.079,.024,.086,detail,[[0,1],[1,1]]);
-    }
-    cut(arm,side*.034,-.455,-.006,.062,.097,.059,skin,[[0,.73],[.40,1],[1,.86]]);
-    cut(leg,0,-.67,0,.105,.67,.106,trousers,[[0,.62],[.42,.79],[1,1]]);
-    cut(leg,0,-.796,-.006,.091,.333,.103,boot,[[0,.89],[.53,.82],[1,1]]);
-    leg.box(0,-.813,-.054,.176,.105,.286,color(boot,.92));
-    leg.box(0,-.818,-.058,.181,.032,.289,color(boot,.73));
-    arms.push(arm); legs.push(leg);
-  }
-  return { body, head, arms, legs, shoulder:.301, hip:.139, legSwing:1 };
-}
-
-function addSoldierGear(body, mail, steel, leather, lower, middle) {
-  // Follow the facets of the hauberk so the links stay flush to the fabric.
-  const surface=(x,y,facing,offset=0)=>{
-    const torso=y>=1.04, rings=torso ? middle : lower;
-    const rise=(y-(torso ? 1.04 : .73))/(torso ? .53 : .42);
-    const ring=rings.findIndex(([height])=>height>=rise);
-    const [bottom,narrow]=rings[ring-1], [top,wide]=rings[ring];
-    const size=mix(narrow,wide,(rise-bottom)/(top-bottom));
-    const depth=(torso ? .187 : .183)*(size-Math.abs(x)/(Math.sqrt(3)*(torso ? .32 : .30)));
-    return [x,y,facing*(depth+.004+offset)];
-  };
-  for (const facing of [-1,1]) {
-    for (let row=0;row<12;row++) {
-      const y=row<4 ? .79+row*.054 : 1.108+(row-4)*.044;
-      for (let column=-3;column<=3;column++) {
-        const x=(column+(row%2)*.5)*.051;
-        const left=surface(x-.025,y,facing), right=surface(x+.025,y,facing);
-        const top=surface(x,y+.021,facing), bottom=surface(x,y-.018,facing);
-        body.quad(left,top,right,bottom,
-          color(mail,(row+column)%3===0 ? 1.37 : .75),[0,0,facing]);
-        body.triangle(left,surface(x,y+.017,facing,.002),surface(x+.009,y,facing,.002),steel,[0,0,facing]);
-      }
-    }
-  }
-  body.beam([.229,1.50,-.129],[-.235,1.03,-.171],.083,leather,.027);
-  body.beam([-.222,.84,.242],[.223,1.64,.242],.107,"#52433b",.081);
-  body.beam([-.221,.858,.287],[.219,1.641,.287],.018,steel,.014);
-  body.beam([.151,1.686,.247],[.306,1.596,.247],.042,steel,.056);
-  body.beam([.222,1.641,.247],[.337,1.846,.247],.053,"#6a4d3e",.057);
-  for (let i=0;i<4;i++) {
-    const x=.245+i*.024, y=1.682+i*.043;
-    body.beam([x-.021,y+.012,.277],[x+.021,y-.012,.277],.015,steel,.016);
-  }
-  body.gem(.343,1.824,.247,.046,.076,.041,steel,6);
-}
-
 function addCrown(head, gold, jewel, pointHeight, angle) {
-  const sides=10, base=.287, rim=.338, z=.008;
-  const ring=(t,y,r)=>[Math.cos(t)*r,y,z+Math.sin(t)*r*.91];
-  head.gem(0,base,z,.158,rim-base,.144,gold,sides,angle,.06,[[0,.95],[.28,1],[.79,1],[1,1.04]]);
-  for (let i=0;i<sides;i++) {
-    const a=angle+i*TAU/sides, b=a+TAU/sides, mid=(a+b)/2;
-    const tip=ring(mid,rim+pointHeight*(i%2 ? 1 : .58),.160);
+  const sides = 10, base = .287, rim = .338, z = .008;
+  const ring = (t, y, r) => [Math.cos(t) * r, y, z + Math.sin(t) * r * .91];
+  head.gem(0, base, z, .158, rim - base, .144, gold, sides, angle, .06, [[0, .95], [.28, 1], [.79, 1], [1, 1.04]]);
+  for (let i = 0; i < sides; i++) {
+    const a = angle + i * TAU / sides, b = a + TAU / sides, mid = (a + b) / 2;
+    const tip = ring(mid, rim + pointHeight * (i % 2 ? 1 : .58), .160);
     // Both faces remain visible when the wearer turns away.
-    const left=ring(a,rim-.004,.163), right=ring(b,rim-.004,.163);
-    head.triangle(left,tip,right,color(gold,1.13));
-    head.triangle(right,tip,left,color(gold,.73));
+    const left = ring(a, rim - .004, .163), right = ring(b, rim - .004, .163);
+    head.triangle(left, tip, right, color(gold, 1.13));
+    head.triangle(right, tip, left, color(gold, .73));
   }
-  head.gem(0,.302,-.144,.032,.049,.022,jewel,6);
+  head.gem(0, .302, -.144, .032, .049, .022, jewel, 6);
 }
-
 // Each row defines height, half-width and depth. Panel boundaries run through the
 // ring vertices so seams, inset fabric, and trim share the shape of the garment.
-function garment(mesh, rows, tintAt, pleats=0) {
-  const sides=12;
-  const point=(row,side)=>{
-    const [y,width,depth]=rows[row], angle=side*TAU/sides-Math.PI/2;
-    const fold=side%2 ? 1-pleats*(1-row/(rows.length-1)) : 1;
-    return [Math.cos(angle)*width*fold,y,Math.sin(angle)*depth*fold];
+
+function garment(mesh, rows, tintAt, pleats = 0) {
+  const sides = 12;
+  const point = (row, side) => {
+    const [y, width, depth] = rows[row], angle = side * TAU / sides - Math.PI / 2;
+    const fold = side % 2 ? 1 - pleats * (1 - row / (rows.length - 1)) : 1;
+    return [Math.cos(angle) * width * fold, y, Math.sin(angle) * depth * fold];
   };
-  for (let row=0;row<rows.length-1;row++) {
-    for (let side=0;side<sides;side++) {
-      const tint=tintAt(row,side);
-      if (tint) mesh.quad(point(row,side),point(row+1,side),point(row+1,side+1),point(row,side+1),tint);
+  for (let row = 0; row < rows.length - 1; row++) {
+    for (let side = 0; side < sides; side++) {
+      const tint = tintAt(row, side);
+      if (tint)
+        mesh.quad(point(row, side), point(row + 1, side), point(row + 1, side + 1), point(row, side + 1), tint);
+    }
+  }
+}
+// Each ring lists height, horizontal radius, depth, then optional Z and X offsets.
+
+function loft(m, rows, t, n = 10) {
+  if (m.distant && n!==12) n=Math.max(4,Math.ceil(n*.55));
+  const pt = ([y, w, d, z = 0, x = 0], i) => [x + w * Math.sin(i * TAU / n), y, z - d * Math.cos(i * TAU / n)];
+  for (let j = 1; j < rows.length; j++)
+    for (let i = 0; i < n; i++) {
+      const a = rows[j - 1], b = rows[j], c = typeof t === 'function' ? t(j - 1, i) : t;
+      if (c)
+        m.quad(pt(a, i), pt(b, i), pt(b, i + 1), pt(a, i + 1), c);
+    }
+  for (let j of [0, rows.length - 1]) {
+    let r = rows[j], c = typeof t === 'function' ? t(j ? j - 1 : 0, 0) : t;
+    if (c)
+      for (let i = 0; i < n; i++)
+        m.triangle([r[4] || 0, r[0], r[3] || 0], pt(r, i), pt(r, i + 1), c, [0, j ? 1 : -1, 0]);
+  }
+}
+
+function jewel(m, x, y, z, w, h, c, d = w * .72) {
+  if (m.distant) {
+    if (w>.018) m.quad([x-w,y,z],[x,y+h/2,z],[x+w,y,z],[x,y-h/2,z],c,[0,0,-1]);
+    return;
+  }
+  m.gem(x, y - h / 2, z, w, h, d, c, 6, 0, .04, [[0, .08], [.45, 1], [1, .18]]);
+}
+
+function makeHead(outfit, distant) {
+  const { style, skin, hair: baseHair, detail, coat, female } = outfit;
+  const head = new Mesh(), beard = ['king', 'beard'].includes(style), hood = style === 'hood';
+  const hair = color(baseHair, 1.09), dark = color(baseHair, .64), light = color(baseHair, 1.42);
+  head.distant=distant;
+  const v = Math.max(0,ROSTER.indexOf(outfit));
+  const width = (female ? .133 : beard ? .153 : .142) + .006 * Math.sin(v * 2.3), jaw = (female ? .088 : beard ? .129 : .112) + .012 * Math.cos(v * 2.7);
+  const rows = [[.006, jaw * .56, -.124, .026], [.044, jaw, -.146, .073], [.108, width * .94, -.158, .109], [.157, width, -.154, .128], [.211, width, -.155, .132], [.274, width * .94, -.141, .11], [.314, width * .63, -.089, .083]];
+  const point = ([y, w, z, b], a) => {
+    const i = (a + 12) % 12, t = i * TAU / 12;
+    return [w * Math.sin(t), y, i === 0 ? z : i === 1 || i === 11 ? z + .005 : i === 2 || i === 10 ? z * .68 : (b - .014) * -Math.cos(t) - .014];
+  };
+  for (let j = 1; j < rows.length; j++)
+    for (let i = 0; i < 12; i++) {
+      const a = rows[j - 1], b = rows[j], v = (i === 1 || i === 10) && j === 3 ? [1.04, .93, .90] : j === 5 ? [.92, .88, .85] : j === 1 ? [.92, .88, .86] : [1, 1, 1];
+      head.quad(point(a, i), point(b, i), point(b, i + 1), point(a, i + 1), color(skin).map((a, i) => a * v[i]));
+    }
+  loft(head, [[.085, .013, .009, -.155], [.098, female ? .021 : .025, .021, -.164], [.117, .015, .017, -.163], [.177, .010, .005, -.152]], color(skin, 1.04), 6);
+  const iris = ['#527c72', '#734638', '#537468', '#607686', '#815138', '#89634a'][v % 6], ink = '#34232a';
+  for (let a of [-1, 1]) {
+    const x = a * .056, y = .15 + (style === 'princess' ? .004 : 0);
+    const p = (u, v, d = 0) => [x + a * u, y + v, -.159 + Math.max(0, u - .008) * .56 - d];
+    const poly = (c, ...ps) => {
+      for (let i = 2; i < ps.length; i++) head.triangle(ps[0], ps[i - 1], ps[i], c, [a * .15, .24, -1]);
+    };
+    if (distant) {
+      poly(ink,p(-.024,0,.005),p(0,.012,.005),p(.026,.005,.005),p(0,-.011,.005));
+    } else {
+      poly(color(skin, .85), p(-.034, 0), p(-.02, .024), p(.023, .028), p(.037, .009), p(.012, -.014));
+      poly('#ffe8cd', p(-.027, 0, .002), p(-.011, .011, .002), p(.011, .012, .002), p(.026, .005, .002), p(.012, -.009, .002), p(-.008, -.011, .002));
+      function disc(u, v, w, h, d, col) {
+        const q = i => p(u + Math.sin(i * TAU / 8) * w, v + Math.cos(i * TAU / 8) * h, d);
+        for (let i = 0; i < 8; i++) poly(col, p(u, v, d), q(i), q(i + 1));
+      }
+      disc(-.002, 0, .013, .013, .004, ink);
+      disc(-.002, -.002, .0095, .010, .005, iris);
+      disc(-.002, .002, .0068, .008, .006, ink);
+      disc(.003 * a, .005, .0038, .0038, .007, '#fff5d2');
+      poly(ink, p(-.028, 0, .007), p(-.013, .013, .007), p(.01, .016, .007), p(female ? .035 : .029, .009, .007), p(.022, .002, .007), p(.011, .009, .007), p(-.011, .008, .007));
+    }
+    const r = (female ? .005 : beard ? -.003 : 0) + Math.sin(v) * .005;
+    poly(dark, p(-.032, .03 + r, .003), p(-.025, .041 + r, .003), p(.010, .049, .003), p(.034, .036, .003), p(.008, female ? .04 : .035, .003), p(-.03, female ? .032 : .026, .003));
+    jewel(head, a * width, .116, -.025, .025, .081, color(skin, .95), .036);
+    if (female) {
+      jewel(head, a * .145, .087, -.052, .013, .026, detail);
+      if (['queen', 'princess', 'bun', 'apothecary'].includes(style))
+        jewel(head, a * .146, .059, -.054, .014, .036, style === 'queen' ? '#76c4de' : '#ffe6b2');
+    }
+    const lip = outfit.lip || (female ? '#a34f4e' : color(skin, .56)), z = -.154;
+    poly(lip, [0, .063, z - .003], [a * .012, .066, z - .002], [a * (.035 + .005 * Math.cos(v)), .066 + Math.sin(v * 2) * .003, z + .002], [a * .014, .056, z - .003], [0, .055, z - .004]);
+    poly(color(lip, 1.36), [0, .055, z - .004], [a * .024, .059, z - .002], [a * .01, .05, z], [0, .049, z]);
+    if (beard) {
+      loft(head, [[.015, .031, .024, -.113, a * .067], [.056, .036, .035, -.123, a * .079], [.116, .018, .029, -.08, a * .129], [.211, .009, .024, -.069, a * .138]], hair, 6);
+      loft(head, [[.052, .008, .009, -.149, a * .067], [.072, .039, .014, -.156, a * .038], [.086, .02, .006, -.153, a * .021]], light, 6);
+    }
+  }
+  if (beard)
+    loft(head, [[style === 'king' ? -.075 : -.042, .032, .032, -.084], [.003, .10, .067, -.086], [.046, .114, .072, -.082], [.050, .07, .04, -.067]], hair, 9);
+  const hairStart = head.data.length;
+  // Hair masses and swept, tapering locks
+  loft(head, [[female ? .047 : .071, .117, .072, .062], [.178, .151, .12, .045], [.255, .149, .119, .025], [.313, .11, .09, 0]], dark);
+  loft(head, [[.225, .152, .157, -.011], [.285, .157, .157, -.011], [.329, .122, .116, -.007], [.352, .061, .060, -.005]], hair, 12);
+  for (let a of [-1, 1]) {
+    loft(head, [[female ? .08 : .117, .006, .008, -.073, a * .13], [.186, .030, .044, -.085, a * .13], [.251, .041, .057, -.083, a * .114], [.3, .026, .041, -.046, a * .093]], hair, 7);
+    if (distant) continue;
+    for (let i = 0; i < 3; i++) {
+      let z = .005 + i * .048;
+      loft(head, [[.053 + i * .008, .008, .017, z, a * (.152 - i * .02)], [.151, .037, .057, z, a * (.132 - i * .021)], [.257, .021, .035, z * .81, a * (.124 - i * .026)]], i % 2 ? hair : color(hair, .82), 6);
+    }
+  }
+  const flip = ['braid', 'ranger', 'headband', 'cap', 'queen', 'hood'].includes(style) ? -1 : 1;
+  if (style !== 'mail')
+    for (let i = 0; i < 3; i++) {
+      const a = i === 2 ? -flip : flip;
+      loft(head, [[i === 0 ? (female ? .174 : .2) : .212, .004, .008, -.139, a * (i === 1 ? .03 : .102)], [.235, i === 0 ? .051 : .037, .029, -.154 + i * .005, a * (i === 0 ? .064 : i === 1 ? .009 : .085)], [.278, .048, .035, -.143, a * (i === 0 ? .01 : i === 1 ? -.034 : .085)], [.308, .028, .019, -.109, -flip * .056]], i === 1 ? light : hair, 7);
+    }
+  if (['ranger', 'hair', 'ponytail', 'princess', 'wrap'].includes(style)) {
+    for (let a of [-1, 1])
+      for (let i = 0; i < (style === 'wrap' ? 4 : 2); i++) {
+        const x = a * (.119 + i * .009), long = style === 'princess' || style === 'ponytail';
+        loft(head, [[long ? -.084 : .044, .003, .006, -.093, x * .94], [long ? -.01 : .115, .022, .026, -.083, x * 1.02], [.112, .019, .043, -.065, x * .93], [.203, .026, .041, -.086, x], [.26, .032, .057, -.081, x * .82]], i % 2 ? hair : light, 7);
+      }
+  }
+  if (hood || style === 'mail' || style === 'kerchief' || style === 'cap' || style === 'wrap' || style === 'headband') {
+    for (let i = hairStart; i < head.data.length; i += 9) {
+      const t = clamp((head.data[i + 1] - (style === "mail" ? .168 : .228)) / .075, 0, 1);
+      head.data[i] *= 1 - (style === "mail" ? .19 : .12) * t;
+      head.data[i + 2] *= 1 - (style === "mail" ? .21 : .12) * t;
+    }
+  }
+  if (hood) {
+    const hoodColor = outfit.cowl || coat;
+    loft(head, [[-.045, .184, .16, .06], [.122, .195, .172, .045], [.284, .174, .153, .052], [.367, .117, .100, .026], [.394, .036, .054, .024]], hoodColor, 12);
+    const edge = (i, j) => {
+      const t = i * Math.PI / 12, u = Math.cos(t), v = Math.sin(t);
+      return [u * [.161, .196, .208, .19][j], .081 + v * [.219, .237, .274, .292][j] - .125 * Math.pow(Math.abs(u), 8) + .022 * Math.pow(v, 8), [-.171, -.216, -.124, .07][j] + .078 * u * u];
+    };
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 3; j++)
+        head.quad(edge(i, j), edge(i + 1, j), edge(i + 1, j + 1), edge(i, j + 1), [color(detail, .95), hoodColor, color(hoodColor, .94)][j], unit([Math.cos((i + .5) * Math.PI / 12), Math.sin((i + .5) * Math.PI / 12), j ? -0.28 : -1]));
+  }
+  else if (style === 'mail') {
+    loft(head, [[.197, .182, .19, -.013], [.22, .186, .194, -.013], [.235, .183, .191, -.013], [.323, .159, .16], [.375, .099, .106], [.4, .019, .025]], (j) => [detail, '#424754', coat, coat, detail][j], 12);
+    for (let a of [-1, 1]) {
+      head.beam([a * .158, .23, -.109], [a * .163, .043, -.077], .052, coat, .050);
+      jewel(head, a * .16, .115, -.109, .012, .021, detail);
+    }
+  }
+  else if (style === 'cap' || style === 'kerchief' || style === 'wrap' || style === 'headband') {
+    const band = style === 'cap' ? coat : detail;
+    loft(head, [[.238, .17, .18, -.008], [.251, .172, .182, -.008], [.279, .17, .179, -.01], [.299, .164, .172, -.01], [.351, .174, .138, 0, .018], [.384, .092, .081, 0, .025]], (j) => j === 0 ? color(band, .74) : j === 1 ? band : j === 2 ? color(detail, 1.12) : style === 'cap' ? coat : style === 'kerchief' ? detail : hair, 12);
+    jewel(head, .123, .263, -.146, .022, .045, style === 'kerchief' ? coat : detail);
+    if (style === 'kerchief' || style === 'wrap') {
+      head.beam([.107, .214, .128], [.176, -.036, .111], .078, detail, .041);
+      jewel(head, .128, .203, .119, .057, .116, detail);
+    }
+  }
+  else if (style === 'queen' || style === 'king' || style === 'princess' || style === 'prince') {
+    const j = style === 'king' ? '#b4353a' : style === 'princess' ? '#ffeed9' : '#4ca2be';
+    if (style === 'princess')
+      for (let a of [-1, 1]) {
+        head.beam([0, .354, -.18], [a * .13, .286, -.119], .016, detail);
+        jewel(head, a * .065, .323, -.154, .018, .039, '#fff0c5');
+      }
+    if (style === 'queen' || style === 'king')
+      addCrown(head, detail, j, .087, .31);
+    loft(head, [[.268, .168, .190, -.006], [.279, .173, .194, -.006], [style === 'prince' ? .294 : .317, .17, .182, -.006]], r => color(detail, r ? 1 : .76), 12);
+    for (let a of [-1, 0, 1]) {
+      jewel(head, a * .086, .296, -.199 + Math.abs(a) * .028, a ? .016 : .033, a ? .041 : .082, detail);
+      jewel(head, a * .086, .297, -.219 + Math.abs(a) * .035, a ? .01 : .021, a ? .024 : .053, j);
+    }
+  }
+  if (style === 'princess' || style === 'queen') {
+    for (let a of [-1, 1])
+      loft(head, [[-.194, .025, .045, .09, a * .158], [-.081, .068, .091, .097, a * .111], [.059, .058, .085, .075, a * .147], [.162, .058, .09, .041, a * .126], [.27, .039, .045, .035, a * .102]], hair, 8);
+  }
+  if (['bun', 'apothecary', 'ponytail', 'headband'].includes(style)) {
+    head.gem(0, .158, .191, .122, .184, .122, hair, 8);
+    head.beam([-.122, .191, .271], [.142, .294, .267], .016, detail);
+    jewel(head, .142, .295, .267, .024, .045, detail);
+  }
+  if (['braid', 'ponytail'].includes(style))
+    for (let i = 0; i < 7; i++)
+      head.gem(.015 * (i % 2) + i * .008, .164 - i * .057, .164 + i * .011, .065 - i * .004, .102, .058, i === 6 ? detail : i % 2 ? hair : dark, 6);
+  if (style === 'apothecary')
+    for (let a of [-1, 1])
+      for (let i = 0; i < 6; i++)
+        jewel(head, a * (.135 + .044 * Math.sin(i * .6)), .192 - i * .035, .033 + i * .015, .036, .077, i === 3 ? detail : hair);
+  if (style === 'mail')
+    for (let a of [-1, 0, 1])
+      jewel(head, a * .098, .213, -.208 + Math.abs(a) * .025, .011, .019, '#4e5052');
+  if (style === 'braid' || style === 'ponytail') {
+    for (let a of [-1, 1]) {
+      jewel(head, a * .046, .201, .206, .057, .086, detail);
+      head.beam([0, .18, .209], [a * .055, .035, .23], .025, detail);
+    }
+  }
+  return head;
+}
+
+function addSkirtAndSatchel(body, outfit) {
+  const { coat, detail, boot, cut, waist, hip } = outfit;
+  const isOverdress = cut === "overdress", isRiding = cut === "riding", isDoublet = cut === "doublet";
+  const { style } = outfit;
+  const apothecary = style === "apothecary", princess = style === "princess";
+  const baker = style === "headband", weaver = style === "bun";
+  const hem = outfit.hem ?? (isOverdress ? .39 : 0);
+  const leather = color(boot, 1.28), darkCloth = color(coat, .78), piping = color(detail, .91);
+  const frontPanel = side => side === 0 || side === 11;
+  if (hem) {
+    const flare = princess ? .477 : cut === "gown" ? .444 : isOverdress ? .384 : .403;
+    const skirt = [
+      [hem, flare, .306], [hem + .036, flare * .985, .301],
+      [hem + .18, flare * .88, .261], [.82, hip * 1.05, .189], [1.055, waist * 1.04, .147],
+    ];
+    const apron = outfit.apron;
+    garment(body, skirt, (row, side) => {
+      if (apron && frontPanel(side) && row > 1)
+        return baker && row === 2 ? color(apron, 1.10) : apron;
+      if (row === 0)
+        return cut === "gown" ? detail : darkCloth;
+      if (princess && frontPanel(side))
+        return "#cf92a6";
+      if (weaver && row >= 1 && side % 2 === 0)
+        return color(coat, 1.13);
+      if (cut === "gown" && frontPanel(side))
+        return color(coat, 1.13);
+      return coat;
+    }, weaver ? .15 : .07);
+    if (princess) {
+      garment(body, [[.49, .450, .302], [.53, .447, .297], [.80, .319, .216], [1.055, waist * 1.06, .152]], (row, side) => frontPanel(side) ? null : row === 0 ? detail : color(coat, .86), .09);
+    }
+    if (isOverdress) {
+      garment(body, [[.54, flare * .95, .282], [.58, flare * .94, .275], [.79, hip * 1.13, .212], [1.055, waist * 1.04, .151]], (row, side) => frontPanel(side) ? null : row === 0 ? piping : darkCloth, .05);
+    }
+  }
+  else if (isDoublet) {
+    garment(body, [[.73, hip * 1.23, .200], [.76, hip * 1.22, .198], [.94, hip, .174], [1.055, waist * 1.04, .147]], (row, side) => row === 0 ? detail : frontPanel(side) ? darkCloth : coat, .04);
+    for (const sign of [-1, 1]) {
+      body.triangle([sign * .056, .736, -.202], [sign * .197, .736, -.157], [sign * .127, .674, -.191], piping, [0, 0, -1]);
+    }
+  }
+  else {
+    garment(body, [[.86, hip * 1.04, .173], [.94, hip * 1.02, .171], [1.055, waist * 1.04, .147]], (row, side) => frontPanel(side) ? darkCloth : coat);
+  }
+  if (isOverdress || isRiding) {
+    const strap = [[-.15, 1.48, .112], [-.037, 1.30, .188], [.091, 1.12, .149], [.204, 1.02, .174]];
+    for (let i = 0; i < strap.length - 1; i++)
+      body.beam(strap[i], strap[i + 1], .061, leather, .026);
+    body.box(.14, .90, .143, .19, .19, .116, leather, -.16);
+    body.box(.14, 1.028, .146, .194, .059, .121, color(boot, 1.55), -.16);
+    body.box(.189, .976, .208, .036, .042, .024, detail);
+    if (apothecary) {
+      body.box(.163, .86, -.138, .125, .149, .098, "#745044", -.18);
+      body.box(.163, .972, -.144, .136, .042, .109, detail, -.18);
+      body.gem(.098, .889, -.206, .028, .104, .027, "#91b1a4", 6);
+      body.box(.098, .985, -.205, .032, .028, .032, "#7f6747");
+    }
+    else if (outfit.style === "kerchief") {
+      for (const side of [-1, 0, 1]) {
+        const x = .14 + side * .045;
+        body.beam([x, 1.01, .18], [x + side * .037, 1.14, .227], .014, "#667545");
+        body.gem(x + side * .027, 1.093, .226, .026, .049, .019, "#9e9d61", 5);
+      }
     }
   }
 }
 
-function makeTailoredFigure(outfit) {
-  const {coat,detail,shirt,trousers,boot,skin,cut,shoulder,waist,hip}=outfit;
-  const body=new Mesh(), arms=[], legs=[];
-  const isOverdress=cut==="overdress", isRiding=cut==="riding", isDoublet=cut==="doublet";
-  const {style}=outfit;
-  const apothecary=style==="apothecary", queen=style==="queen", princess=style==="princess";
-  const baker=style==="headband", dyer=style==="wrap", weaver=style==="bun";
-  const hem=outfit.hem ?? (isOverdress ? .39 : 0);
-  const leather=color(boot,1.28), darkCloth=color(coat,.78), piping=color(detail,.91);
-  const frontPanel=side=>side===0 || side===11;
-  const top=[
-    [1.043,waist,.141],[1.16,waist*1.06,.159],
-    [1.30,shoulder*.94,.185],[1.43,shoulder,.161],[1.49,shoulder*.89,.131],[1.55,.092,.099],
-  ];
-  garment(body,top,(row,side)=>row>=2 && frontPanel(side) && !princess ? shirt : coat);
-  body.slabs(0,1.46,-.015,.065,.15,.072,skin,8,Math.PI/8,.073);
-
-  // Bind the bodice opening and add lacing or coat clasps along the seam.
-  for (const sign of [-1,1]) {
-    body.beam([sign*.112,1.477,-.114],[sign*.108,1.30,-.164],.028,piping,.018);
-    body.beam([sign*.108,1.30,-.164],[sign*.043,1.20,-.168],.023,piping,.018);
+function makeFigure(outfit, distant=false) {
+  const { coat, detail, shirt, trousers, boot, skin, style, female } = outfit;
+  const royal = ['king', 'queen', 'prince', 'princess'].includes(style), hood = style === 'hood', soldier = style === 'mail', hero = style === 'ranger', work = ['headband', 'beard'].includes(style), riding = style === 'braid';
+  const body = new Mesh(), arms = [], legs = [], head = makeHead(outfit,distant), shoulder = female ? outfit.shoulder + .008 : soldier ? .294 : .269, hip = female ? outfit.hip * .46 : .129;
+  body.distant=distant;
+  const waist = outfit.waist || (work ? .238 : .208), chest = shoulder * .984, leather = color(boot, 1.41), brass = soldier || royal ? detail : '#e0ad60', border = color(coat, .64), under = hero ? '#953e2a' : hood ? outfit.cowl || color(coat, 1.15) : detail;
+  function line(m, pts, width, c, d = .015) {
+    for (let i = 1; i < pts.length; i++) m.beam(pts[i - 1], pts[i], width, c, d);
   }
-  if (apothecary) {
-    for (const sign of [-1,1]) {
-      body.beam([sign*.093,1.51,-.106],[-sign*.091,1.268,-.184],.041,shirt,.019);
-    }
-    body.gem(0,1.06,-.012,waist*1.13,.072,.16,"#8c5a65",10,Math.PI/10,.03,[[0,1],[1,1]]);
+  function brooch(x, y, z, tint = under, r = .039) {
+    jewel(body, x, y, z, r, r * 2.15, brass);
+    jewel(body, x, y, z - .018, r * .57, r * 1.34, tint);
   }
-  if (queen) {
-    body.beam([-.182,1.475,-.108],[.071,1.282,-.195],.069,"#b87e56",.036);
-    body.beam([.071,1.282,-.195],[.179,1.064,-.126],.068,"#b87e56",.036);
-    body.gem(-.150,1.409,-.157,.044,.060,.029,detail,6);
-    body.gem(-.151,1.422,-.183,.024,.035,.014,"#a34f57",6);
-  }
-  if (princess) {
-    const pearl="#f4e1c5";
-    for (const sign of [-1,1]) {
-      body.beam([sign*.158,1.474,-.100],[sign*.091,1.429,-.145],.024,pearl,.024);
-      body.beam([sign*.091,1.429,-.145],[0,1.410,-.167],.024,pearl,.019);
-    }
-    body.gem(0,1.374,-.174,.029,.054,.021,detail,6);
-    body.gem(0,1.385,-.193,.014,.032,.014,pearl,6);
-  }
-  if (cut==="gown" || isDoublet) {
-    for (let i=0;i<3;i++) {
-      const sign=i%2 ? 1 : -1, y=1.158+i*.044, z=-.166-i*.009;
-      body.beam([sign*.044,y,z],[-sign*.044,y+.032,z-.008],.014,piping);
-    }
-  } else {
-    for (let i=0;i<3;i++) body.box(-.019,1.15+i*.053,-.174-i*.01,.038,.018,.013,detail);
-  }
-  garment(body,[[1.009,waist*1.13,.160],[1.035,waist*1.11,.157],[1.077,waist*1.09,.154]],
-    row=>princess ? row===0 ? piping : color(coat,1.35) : row===0 ? leather : boot);
-  body.box(-.035,1.027,-.164,.070,.038,.022,detail);
-  body.box(-.021,1.036,-.170,.042,.021,.018,boot);
-  if (dyer) {
-    for (const sign of [-1,1]) {
-      body.quad([0,1.04,.174],[sign*.117,1.095,.195],[sign*.128,1.008,.194],[0,1.015,.185],detail,[0,0,1]);
-      body.quad([sign*.021,1.04,.189],[sign*.064,1.035,.196],[sign*.094,.853,.214],[sign*.049,.874,.217],color(detail,.86),[0,0,1]);
-    }
-    body.box(0,1.009,.195,.054,.065,.041,color(detail,.93));
-  }
-
-  if (hem) {
-    const flare=princess ? .477 : cut==="gown" ? .444 : isOverdress ? .384 : .403;
-    const skirt=[
-      [hem,flare,.306],[hem+.036,flare*.985,.301],
-      [hem+.18,flare*.88,.261],[.82,hip*1.05,.189],[1.055,waist*1.04,.147],
-    ];
-    const apron=outfit.apron;
-    garment(body,skirt,(row,side)=>{
-      if (apron && frontPanel(side) && row>1) return baker && row===2 ? color(apron,1.10) : apron;
-      if (row===0) return cut==="gown" ? detail : darkCloth;
-      if (princess && frontPanel(side)) return "#cf92a6";
-      if (weaver && row>=1 && side%2===0) return color(coat,1.13);
-      if (cut==="gown" && frontPanel(side)) return color(coat,1.13);
-      return coat;
-    },weaver ? .15 : .07);
-    if (princess) {
-      garment(body,[[.49,.450,.302],[.53,.447,.297],[.80,.319,.216],[1.055,waist*1.06,.152]],
-        (row,side)=>frontPanel(side) ? null : row===0 ? detail : color(coat,.86),.09);
-    }
-    if (isOverdress) {
-      garment(body,[[.54,flare*.95,.282],[.58,flare*.94,.275],[.79,hip*1.13,.212],[1.055,waist*1.04,.151]],
-        (row,side)=>frontPanel(side) ? null : row===0 ? piping : darkCloth,.05);
-    }
-  } else if (isDoublet) {
-    garment(body,[[.73,hip*1.23,.200],[.76,hip*1.22,.198],[.94,hip,.174],[1.055,waist*1.04,.147]],
-      (row,side)=>row===0 ? detail : frontPanel(side) ? darkCloth : coat,.04);
-    for (const sign of [-1,1]) {
-      body.triangle([sign*.056,.736,-.202],[sign*.197,.736,-.157],[sign*.127,.674,-.191],piping,[0,0,-1]);
-    }
-  } else {
-    garment(body,[[.86,hip*1.04,.173],[.94,hip*1.02,.171],[1.055,waist*1.04,.147]],
-      (row,side)=>frontPanel(side) ? darkCloth : coat);
-  }
-
-  if (isOverdress || isRiding) {
-    const strap=[[-.15,1.48,.112],[-.037,1.30,.188],[.091,1.12,.149],[.204,1.02,.174]];
-    for (let i=0;i<strap.length-1;i++) body.beam(strap[i],strap[i+1],.061,leather,.026);
-    body.box(.14,.90,.143,.19,.19,.116,leather,-.16);
-    body.box(.14,1.028,.146,.194,.059,.121,color(boot,1.55),-.16);
-    body.box(.205,.976,.252,.036,.042,.024,detail);
-    if (apothecary) {
-      body.box(.163,.86,-.138,.125,.149,.098,"#745044",-.18);
-      body.box(.163,.972,-.144,.136,.042,.109,detail,-.18);
-      body.gem(.098,.889,-.206,.028,.104,.027,"#91b1a4",6);
-      body.box(.098,.985,-.205,.032,.028,.032,"#7f6747");
-    } else if (outfit.style==="kerchief") {
-      for (const side of [-1,0,1]) {
-        const x=.14+side*.045;
-        body.beam([x,1.01,.18],[x+side*.037,1.14,.227],.014,"#667545");
-        body.gem(x+side*.027,1.093,.226,.026,.049,.019,"#9e9d61",5);
+  loft(body, [[1.46, .078, .082], [1.614, .073, .083, -.011]], skin, 8);
+  loft(body, [[1.017, waist, .14], [1.14, waist * 1.04, .154], [1.303, chest, .182], [1.423, chest * 1.07, .159], [1.48, chest * .87, .137], [1.526, .102, .10]], (j, i) => {
+    if ((i === 0 || i === 11) && female && j >= 2)
+      return style === 'queen' || style === 'braid' ? border : shirt;
+    if ((i === 0 || i === 11) && style === 'cap')
+      return border;
+    return (i === 2 || i === 9) ? color(coat, .85) : coat;
+  }, 12);
+  if (female)
+    addSkirtAndSatchel(body, outfit);
+  else
+    loft(body, [[.685, .299, .197], [.708, .296, .195], [.741, .287, .19], [.813, .273, .185], [1.048, waist, .144]], (j, i) => j === 0 ? border : j === 1 ? detail : i === 0 || i === 11 ? color(coat, .82) : coat, 12);
+  if (!work && !distant) {
+    for (let a of [-1, 1]) {
+      const path = [[a * .094, 1.491, -.124], [a * .112, 1.42, -.146], [a * .099, 1.30, -.169], [a * .044, 1.187, -.159], [a * .044, 1.054, -.149]];
+      if (female || style === 'cap' || style === 'prince' || style === 'hair') {
+        line(body, path, .024, border, .016);
+        line(body, path.map(([x, y, z]) => [x, y, z - .008]), .012, detail);
       }
-      body.beam([-.122,1.463,-.101],[.084,1.301,-.184],.066,"#ab9f67",.022);
-      for (let i=0;i<4;i++) body.box(-.096+i*.041,1.43-i*.029,-.142-i*.012,.026,.012,.016,detail);
+      if (royal || style === 'cap' || female)
+        line(body, [[a * .175, 1.45, .119], [a * .109, 1.28, .169], [a * .028, 1.07, .151]], .019, detail);
     }
-  } else {
-    body.beam([-.085,1.50,.113],[0,1.079,.153],.022,piping,.014);
-    body.beam([.085,1.50,.113],[0,1.079,.153],.022,piping,.014);
+    for (let i = 0; i < 4; i++) {
+      const y = 1.111 + i * .064, z = -.167 - i * .008;
+      if (female && !riding && style !== "wrap")
+        for (let a of [-1, 1])
+          body.beam([a * (.034 + i * .008), y, z], [-a * (.034 + i * .008), y + .043, z - .006], .01, detail, .009);
+      else if (style === 'cap' || style === 'prince' || soldier) {
+        body.beam([-.061, y, z], [.061, y, z], .015, detail);
+        jewel(body, .061, y, z - .008, .011, .031, brass);
+      }
+      else if (style !== 'wrap')
+        jewel(body, 0, y, z, .011, .028, brass);
+    }
   }
-
-  for (const side of [-1,1]) {
-    const arm=new Mesh(), leg=new Mesh();
-    const dressSleeve=princess || queen || isDoublet || dyer;
-    const sleeveWidth=dressSleeve ? .106 : baker ? .092 : .076;
-    arm.gem(side*.017,-.405,0,.073,.389,.077,baker ? skin : shirt,7,.23,.05,[[0,.63],[.40,.82],[1,1]]);
-    arm.gem(0,-.226,0,sleeveWidth,.25,dressSleeve ? .116 : .095,baker || princess ? shirt : coat,
-      7,.23,.06,[[0,.76],[.54,1],[.83,.97],[1,.69]]);
-    arm.gem(side*.017,baker ? -.248 : -.403,0,baker ? .081 : .056,.052,baker ? .087 : .063,baker ? color(shirt,1.17) : piping,7,.23,.04,[[0,.97],[1,1]]);
-    if (dressSleeve) {
-      arm.gem(0,-.228,0,.085,.043,.098,detail,7,.23,.04,[[0,.97],[1,1]]);
-      if (queen || princess) {
-        for (const x of [-.043,0,.043]) {
-          arm.gem(x,-.139,-.105,.016,.043,.012,detail,5);
+  if (style === 'beard') {
+    for (let a of [-1, 1])
+      line(body, [[a * .177, 1.49, .119], [a * .165, 1.416, -.135], [a * .083, 1.309, -.184]], .047, boot);
+    for (let a of [-1, 1]) {
+      body.quad([0, .675, -.213], [a * .214, .703, -.177], [a * .156, 1.344, -.17], [0, 1.344, -.199], color(leather, a === 1 ? .87 : 1), [a * .2, .1, -1]);
+      jewel(body, a * .102, 1.311, -.19, .017, .03, brass);
+    }
+  }
+  if (soldier) {
+    body.beam([-.222, .84, .242], [.223, 1.64, .242], .107, "#52433b", .081);
+    body.beam([-.221, .858, .287], [.219, 1.641, .287], .018, detail, .014);
+    body.beam([.151, 1.686, .247], [.306, 1.596, .247], .042, detail, .056);
+    body.beam([.222, 1.641, .247], [.337, 1.846, .247], .053, "#6a4d3e", .057);
+    for (let i = 0; i < 4; i++) {
+      const x = .245 + i * .024, y = 1.682 + i * .043;
+      body.beam([x - .021, y + .012, .277], [x + .021, y - .012, .277], .015, detail, .016);
+    }
+    body.gem(.343, 1.824, .247, .046, .076, .041, detail, 6);
+    for (let a of [-1, 1])
+      for (let j = 0; j < 5; j++)
+        for (let b = 0; b < 3; b++) {
+          let x = a * (.083 + b * .05), y = 1.132 + j * .056, z = -.18 + .24 * Math.abs(x) - .014;
+          jewel(body, x, y, z, .021, .042, j % 2 ? color(coat, 1.33) : color(coat, .79), .009);
         }
+  }
+  if (hero || hood || style === 'hair' || soldier || riding || style === 'queen' || style === 'prince') {
+    const band = style === 'queen' ? '#b97948' : leather;
+    const path = [[-.197, 1.453, -.084], [-.135, 1.401, -.153], [-.034, 1.308, -.20], [.094, 1.188, -.171], [.195, 1.065, -.112]];
+    line(body, path, .078, boot, .026);
+    line(body, path.map(([x, y, z]) => [x, y, z - .013]), .063, band, .014);
+    for (let i = 0; i < 3; i++)
+      jewel(body, -.056 + i * .034, 1.33 - i * .033, -.222 + i * .008, .009, .02, brass);
+    if (!riding && !hood && style !== "prince")
+      line(body, [[-.21, 1.48, .09], [-.08, 1.313, .184], [.168, 1.058, .123]], .072, leather);
+  }
+  if (hood || hero || ['kerchief', 'king', 'queen', 'hair', 'braid', 'prince', 'mail'].includes(style)) {
+    const hue = style === 'king' ? '#f0dfbc' : style === 'queen' ? '#d6bc91' : hero ? '#b24b33' : style === 'prince' ? '#415991' : style === 'hair' ? '#c1bca2' : soldier ? '#525d65' : riding ? '#7e3530' : under;
+    let width = hood || style === 'king' ? .342 : hero || style === 'kerchief' ? .26 : .194;
+    loft(body, [[1.414, width * .99, .184], [1.445, width, .185], [1.518, .191, .159], [1.559, .133, .138], [1.581, .125, .134]], j => color(hue, [.7, .99, .87, 1.13][j]), 12);
+    for (let a of [-1, 1]) {
+      const p = [0, 1.309, -.211], q = [a * width * .86, 1.46, -.12], r = [a * .11, 1.513, -.158], t = [0, 1.475, -.218];
+      const mid = [a * width * .44, 1.388, -.19];
+      body.quad(mid, q, r, t, color(hue, a > 0 ? .92 : 1.09), [a * .38, .53, -1]);
+      body.triangle(mid, t, p, color(hue, a > 0 ? .85 : 1.02), [a * .15, .19, -1]);
+      line(body, [q, mid, p], .014, style === 'king' ? hue : brass);
+    }
+    brooch(-.004, 1.352, -.215, royal ? '#a92637' : hero ? '#467467' : border);
+    if (hero)
+      line(body, [[-.116, 1.509, .134], [-.163, 1.331, .189], [-.08, 1.194, .191]], .087, hue);
+    if (hood || style === 'king' || style === 'prince') {
+      const y = royal ? .561 : .69, col = style === 'prince' ? hue : coat;
+      const p = (i, j) => {
+        const a = (i - 5) * .28;
+        const width = [.367, .364, .319, .298, .175][j];
+        const height = [y, y + .037, 1.122, 1.422, 1.532][j];
+        const depth = [.075, .075, .05, .034, .021][j] + Math.cos(a) * [.19, .19, .154, .149, .126][j];
+        return [Math.sin(a) * width, height - .082 * Math.cos(a), depth * (i % 2 ? .91 : 1)];
+      };
+      for (let i = 0; i < 10; i++) {
+        for (let j = 0; j < 4; j++)
+          body.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), j === 0 || i === 0 || i === 9 ? detail : color(col, i % 2 ? .91 : 1.06), [Math.sin((i - 4.5) * .28), .13, 1]);
       }
     }
-    if (weaver) {
-      arm.gem(side*.017,-.370,0,.066,.060,.073,darkCloth,7,.23,.05,[[0,.85],[1,1]]);
-      for (const x of [-.035,0,.035]) {
-        arm.gem(side*.017+x,-.355,-.067,.011,.027,.009,detail,5);
-      }
+  }
+  else if (style === 'princess' || style === 'bun' || style === 'apothecary' || style === 'ponytail') {
+    for (let a of [-1, 1])
+      line(body, [[a * .117, 1.48, -.126], [a * .075, 1.417, -.162], [0, 1.384, -.18]], .015, brass);
+    brooch(0, 1.371, -.186, style === 'princess' ? '#ffe3d8' : coat, .03);
+  }
+  loft(body, [[1.003, waist + .022, .163], [1.017, waist + .023, .165], [1.072, waist + .019, .166], [1.086, waist + .017, .165]], j => j === 1 ? boot : leather, 12);
+  if (style === 'beard')
+    body.box(0, 1.012, -.195, .35, .064, .034, boot);
+  if (style === 'headband' || style === 'wrap') {
+    const apron = outfit.apron;
+    for (let a of [-1, 1]) {
+      const top = [a * .12, 1.391, -.163], mid = [a * .11, 1.305, -.181], bottom = [a * .087, 1.07, -.158];
+      body.quad([0, 1.391, -.181], top, mid, [0, 1.305, -.19], apron, [a * .13, .13, -1]);
+      body.quad([0, 1.305, -.19], mid, bottom, [0, 1.07, -.167], apron, [a * .13, -.08, -1]);
     }
-    arm.gem(side*.018,-.477,-.007,.052,.091,.049,skin,7,.23,.05,[[0,.69],[.45,1],[1,.84]]);
-
-    leg.gem(0,-.68,0,.091,.68,.091,trousers,7,.24,.04,[[0,.60],[.46,.83],[1,1]]);
-    const bootHeight=isRiding ? .46 : .30;
-    leg.gem(0,-.80,-.004,.075,bootHeight,.088,boot,7,.24,.04,[[0,.94],[.40,.86],[1,1]]);
-    leg.gem(0,-.82,-.061,.078,.13,.152,color(boot,1.08),8,Math.PI/8,.045,[[0,.93],[.30,1],[1,.61]]);
-    leg.gem(0,-.823,-.071,.080,.030,.153,color(boot,.73),8,Math.PI/8,.02,[[0,1],[1,1]]);
-    leg.gem(0,-.81+bootHeight,-.004,.079,.037,.092,leather,7,.24,.03,[[0,1],[1,.97]]);
-    if (isRiding) {
-      // Each half of the coat follows its leg, leaving a vent down the middle.
-      const outer=side*.127, inner=-side*.111;
-      leg.quad([inner,.105,.13],[outer,.105,.147],[outer*1.24,-.32,.159],[inner,-.28,.147],coat,[side*.20,0,1]);
-      leg.quad([outer,.105,.147],[outer,.105,-.024],[outer*1.24,-.32,-.044],[outer*1.24,-.32,.159],darkCloth,[side,0,0]);
-      leg.beam([inner,-.279,.148],[outer*1.24,-.319,.160],.026,piping,.013);
+    for (let a of [-1, 1]) {
+      body.beam([a * .106, 1.487, -.127], [a * .11, 1.375, -.174], .032, apron);
+      body.beam([a * .106, 1.487, .105], [-a * .106, 1.069, .162], .03, apron);
+      jewel(body, a * .089, 1.383, -.173, .011, .022, brass);
+      body.quad([0, 1.04, .183], [a * .124, 1.099, .20], [a * .116, 1.003, .195], [0, 1.024, .18], detail, [0, 0, 1]);
+      body.beam([0, 1.052, .19], [a * .088, .814, .218], .041, detail);
     }
+    body.quad([-.093, 1.014, -.164], [.093, 1.014, -.164], [.112, .819, -.2], [-.112, .819, -.2], apron, [0, .12, -1]);
+  }
+  if (style === 'queen' || style === 'princess' || style === 'bun') {
+    for (let i = -2; i <= 2; i++) {
+      const a = i * .525, rad = style === 'princess' ? .476 : .438;
+      jewel(body, Math.sin(a) * rad * .928, outfit.hem + .096, -Math.cos(a) * .283, .018, .065, detail, .029);
+    }
+  }
+  const z = style === 'beard' ? -.217 : -.173;
+  body.box(0, 1.01, z, .102, .067, .02, brass);
+  body.box(0, 1.022, z - .012, .073, .043, .014, boot);
+  body.box(.021, 1.04, z - .022, .05, .009, .014, brass);
+  if (!royal && !soldier && !work && style !== "apothecary") {
+    loft(body, [[.853, .065, .038, -.114, .18], [.884, .084, .045, -.114, .18], [.993, .077, .047, -.114, .18], [1.03, .065, .042, -.114, .18]], leather, 8);
+    body.box(.18, .956, -.161, .134, .056, .026, boot, -.13);
+    jewel(body, .18, .961, -.179, .014, .029, brass);
+  }
+  for (let a of [-1, 1]) {
+    const arm = new Mesh(), leg = new Mesh(), puff = female && !riding || style === 'cap' || royal, u = female ? .084 : .093, x = a * .036;
+    arm.distant=leg.distant=distant;
+    loft(arm, [[-.562, u * .57, .054, -.043, x], [-.478, u * .75, .077, -.026, x], [-.36, u * .94, .091, -.005, x], [-.278, u * .79, .074, 0, x], [-.123, u, .091, 0, x * .26]], work ? skin : shirt, 8);
+    loft(arm, [[-.292, u * .83, .085, 0, x * .71], [-.261, u * .96, .094, 0, x * .67], [-.163, u * (puff ? 1.27 : 1.02), puff ? .119 : .102, 0, x * .43], [-.041, u * 1.14, .111], [.024, u * .91, .083, 0, -x * .24], [.048, u * .58, .061, 0, -x]], (j, i) => j === 0 ? work ? shirt : detail : work ? shirt : puff && i % 2 === 0 ? color(coat, 1.21) : coat, 10);
+    if (!work)
+      loft(arm, [[-.576, .057, .064, -.048, x], [-.555, .061, .068, -.046, x], [-.463, .077, .081, -.03, x], [-.445, .076, .086, -.026, x]], j => j === 1 ? female && !riding ? coat : leather : brass, 8);
+    if (royal || style === 'bun')
+      for (let j = -1; j <= 1; j++)
+        jewel(arm, j * .045, -.131, -.115 + .014 * Math.abs(j), .012, .055, detail);
+    if (soldier)
+      loft(arm, [[-.127, .129, .126], [-.1, .131, .132], [.031, .108, .112], [.076, .062, .061]], j => j ? coat : detail, 8);
+    loft(arm, [[-.706, .022, .03, -.078, x * .83], [-.668, .044, .058, -.066, x * .88], [-.607, .047, .055, -.062, x], [-.56, .035, .043, -.043, x]], skin, 7);
+    jewel(arm, x * .26, -.634, -.098, .024, .081, color(skin, 1.05), .029);
+    loft(leg, [[-.64, .073, .08], [-.45, .083, .084], [-.367, .089, .088, -.014], [-.301, .088, .092], [-.119, .115, .121], [.091, .113, .117]], trousers, 8);
+    const top = riding || hero ? -.361 : -.452;
+    loft(leg, [[-.787, .077, .086], [-.699, .073, .08], [-.563, .087, .094], [top - .053, .092, .101], [top - .014, .102, .104], [top, .102, .104]], j => j === 3 ? leather : j === 4 ? color(boot, .78) : boot, 9);
+    loft(leg, [[-.82, .088, .166, -.056], [-.79, .091, .167, -.056], [-.749, .086, .158, -.056], [-.693, .072, .092, -.01]], j => color(boot, [.57, 1.21, 1.06][j]), 10);
+    loft(leg, [[-.722, .082, .098, -.01], [-.691, .081, .092, -.008]], leather, 8);
+    jewel(leg, a * .067, -.705, -.069, .016, .032, brass);
+    if (riding)
+      leg.quad([-.126, .101, .151], [.126, .101, .151], [.154, -.31, .168], [-.154, -.31, .168], coat, [0, 0, 1]);
     arms.push(arm);
     legs.push(leg);
   }
-  return {body,head:makeTailoredHead(outfit),arms,legs,shoulder:shoulder+.013,hip:hip*.47,legSwing:hem ? .39 : 1};
+  for (const part of [body,head,...arms,...legs]) part.data=new Float32Array(part.data);
+  return { body, head, arms, legs, shoulder, hip, legSwing: outfit.hem || outfit.cut === 'overdress' ? .39 : 1 };
 }
 
-function makeTailoredHead({skin,hair,detail,style,shoulder,lip}) {
-  const head=new Mesh(), darkHair=color(hair,.72), lightHair=color(hair,1.24);
-  const mouth=lip ?? color(skin,.59), shade=color(skin,.84), eyeWhite=color(skin,1.28);
-  const faceWidth=.141+(shoulder-.225)*.36;
-  const cut=(x,y,z,w,h,d,tint,rings)=>head.gem(x,y,z,w,h,d,tint,8,Math.PI/8,.055,rings);
-  cut(0,0,-.023,faceWidth,.318,.142,skin,[[0,.52],[.18,.78],[.45,.96],[.72,1],[.92,.92],[1,.56]]);
-  cut(0,.079,-.133,.029,.099,.044,color(skin,1.04),[[0,.48],[.28,1],[1,.27]]);
-  head.beam([-.025,.067,-.131],[0,.062,-.139],.009,mouth,.009);
-  head.beam([0,.062,-.139],[.025,.067,-.131],.009,mouth,.009);
-  for (const sign of [-1,1]) {
-    const x=sign*faceWidth*.37;
-    head.beam([x-sign*.019,.150,-.151],[x+sign*.020,.153,-.149],.017,shade,.018);
-    head.beam([x-sign*.015,.151,-.160],[x+sign*.016,.154,-.154],.011,eyeWhite,.009);
-    head.beam([x-sign*.019,.159,-.158],[x+sign*.019,.162,-.153],.008,darkHair,.009);
-    head.box(x-.006,.146,-.166,.012,.013,.008,darkHair);
-    head.beam([x-sign*.025,.184,-.150],[x+sign*.021,.190,-.146],.012,hair,.013);
-    cut(sign*.126,.086,.000,.025,.078,.036,skin);
-    if (style==="bun" || style==="ponytail" || style==="wrap") {
-      cut(sign*.139,.070,-.008,.014,.030,.014,detail);
-    }
-  }
-
-  cut(0,.085,.076,.147,.203,.115,darkHair,[[0,.70],[.37,.98],[.78,1],[1,.71]]);
-  cut(0,.203,-.014,.155,.134,.153,hair,[[0,.98],[.54,1],[1,.64]]);
-  head.beam([-.041,.292,-.114],[-.104,.202,-.119],.061,hair,.042);
-  head.beam([-.029,.294,-.112],[.106,.218,-.111],.069,lightHair,.038);
-  for (const sign of [-1,1]) {
-    cut(sign*.124,.112,-.075,.029,.154,.040,hair,[[0,.46],[.40,.95],[1,.80]]);
-  }
-
-  if (style==="kerchief") {
-    cut(0,.231,-.012,.172,.121,.167,detail,[[0,1],[.50,.97],[1,.67]]);
-    cut(0,.225,-.012,.173,.030,.172,color(detail,.87),[[0,.98],[1,1]]);
-    head.beam([.084,.166,.165],[.142,-.010,.127],.070,detail,.037);
-    cut(.081,.116,.176,.049,.060,.053,color(detail,.89));
-  } else if (style==="princess") {
-    for (const sign of [-1,1]) {
-      cut(sign*.106,-.169,.117,.081,.384,.091,darkHair,[[0,.48],[.36,.92],[.64,1],[1,.69]]);
-      const wave=[[sign*.121,.244,-.053],[sign*.163,.135,-.068],[sign*.123,.007,-.111],[sign*.165,-.111,-.120]];
-      for (let i=0;i<wave.length-1;i++) {
-        head.beam(wave[i],wave[i+1],.066-i*.011,i%2 ? hair : lightHair,.061-i*.009);
-      }
-      cut(sign*.130,.036,-.062,.019,.047,.020,"#f2dcbd");
-    }
-    const tiara=[[-.138,.277,-.069],[-.082,.311,-.123],[0,.352,-.137],[.082,.311,-.123],[.138,.277,-.069]];
-    for (let i=0;i<tiara.length-1;i++) head.beam(tiara[i],tiara[i+1],.019,detail,.023);
-    for (const [x,y,z] of tiara.slice(1,-1)) cut(x,y-.005,z-.011,.020,.033,.019,"#f5e5ce");
-  } else if (style==="apothecary" || style==="queen") {
-    for (const sign of [-1,1]) {
-      cut(sign*.103,.031,.08,.061,.204,.102,darkHair);
-      if (style==="apothecary") {
-        for (let i=0;i<5;i++) {
-          const angle=(i+1)*Math.PI/6;
-          cut(sign*(.126+.053*Math.sin(angle)),.117+.077*Math.cos(angle),.052+i*.013,.039,.064,.043,i%2 ? lightHair : hair);
-        }
-        cut(sign*.159,.160,.061,.028,.031,.036,detail);
-      } else {
-        cut(sign*.101,-.075,.079,.051,.209,.085,hair);
-        cut(sign*.138,.062,-.032,.019,.025,.021,detail);
-        cut(sign*.141,.023,-.042,.020,.045,.023,"#86b0ca");
-      }
-    }
-    if (style==="queen") addCrown(head,detail,"#7ea2c6",.113,.407);
-  } else if (style==="wrap" || style==="headband") {
-    const band=style==="headband" ? detail : "#ac7b9a";
-    cut(0,.242,-.010,.161,.057,.154,band,[[0,.99],[.55,1],[1,.95]]);
-    for (let i=0;i<5;i++) {
-      const angle=i*Math.PI/4;
-      cut(Math.cos(angle)*.114,.19+Math.sin(angle)*.060,.135,.046,.106,.064,i%2 ? lightHair : hair);
-    }
-    if (style==="wrap") {
-      cut(.143,.210,.008,.036,.057,.047,detail);
-      head.beam([.153,.236,.019],[.184,.146,.039],.035,detail,.020);
-      head.beam([.158,.232,.034],[.154,.165,.085],.033,band,.018);
-    }
-  } else if (style==="bun") {
-    cut(0,.156,.183,.106,.148,.094,hair);
-    cut(0,.193,.223,.077,.081,.077,lightHair,[[0,.78],[.39,1],[1,.67]]);
-    for (let i=0;i<5;i++) {
-      const angle=i*Math.PI/4;
-      cut(Math.cos(angle)*.085,.186+Math.sin(angle)*.078,.223,.022,.036,.039,i%2 ? darkHair : hair);
-    }
-    head.beam([-.111,.188,.204],[.111,.248,.214],.014,detail,.014);
-    cut(.111,.240,.214,.021,.042,.022,"#e7ac68");
-  } else if (style==="braid") {
-    for (let i=0;i<7;i++) {
-      const x=.035+i*.008, y=.159-i*.057, width=.051-i*.003;
-      cut(x-.012,y,.166+i*.009,width,.084,.051,darkHair);
-      cut(x+.012,y+.016,.184+i*.009,width,.064,.045,hair);
-    }
-    cut(.087,-.209,.237,.027,.028,.028,detail);
-  } else {
-    cut(0,.169,.180,.046,.06,.060,detail);
-    head.beam([0,.192,.193],[.081,.012,.214],.101,hair,.089);
-    head.beam([.081,.012,.214],[.045,-.111,.190],.071,lightHair,.063);
-    head.beam([0,.199,.226],[-.089,.071,.240],.042,detail,.021);
-    head.beam([.011,.195,.235],[.043,.082,.269],.039,detail,.020);
-  }
-  return head;
+// Both levels use the same rig, colors and garment patterns. Distant actors
+// need fewer sides on rounded forms and no tiny fasteners or iris highlights.
+function prepareFigure(outfit) {
+  const figure=makeFigure(outfit);
+  figure.distant=makeFigure(outfit,true);
+  return figure;
 }
 
 function animationPose(actor) {
@@ -540,8 +532,35 @@ function animationPose(actor) {
   return {...animation,progress};
 }
 
+// Rigid parts carry the tint in their instance attributes. Deformed poses
+// and action effects are drawn into the streaming mesh instead.
+function drawHighlighted(mesh, figure, actor, time, tint) {
+  if (!tint) return drawFigure(mesh,figure,actor,time);
+  const start=mesh.data.length, strength=.65+.25*Math.sin(time*7);
+  mesh.highlight=[...tint,strength];
+  drawFigure(mesh,figure,actor,time);
+  mesh.highlight=null;
+  for (let i=start;i<mesh.data.length;i+=9)
+    for (let c=0;c<3;c++) mesh.data[i+6+c]=mix(mesh.data[i+6+c],tint[c],strength);
+}
+
 function drawFigure(mesh, figure, actor, time) {
   let pose=animationPose(actor);
+  // The server holds the last frame until respawn. Reuse its settled
+  // geometry instead of rebuilding an entire body every frame for seconds.
+  if (mesh.instances && pose?.progress===1 && (pose.kind==="fall" || pose.kind==="bench-fall")) {
+    const bench=pose.kind==="bench-fall";
+    const key=bench ? "fallenFromBench" : "fallen";
+    if (!figure[key]) {
+      const settled=new Mesh();
+      drawFigure(settled,figure,{x:0,z:0,angle:0,seed:0,
+        animation:{kind:pose.kind,age:2,duration:1,x:0,z:0,angle:0}},0);
+      figure[key]={data:new Float32Array(settled.data)};
+    }
+    mesh.instances.append(figure[key],bench ? actor.x : pose.x,0,bench ? actor.z : pose.z,
+      pose.angle,actor.scale || 1,0,mesh.highlight);
+    return;
+  }
   if (pose?.kind.startsWith("bench-")) {
     const p=pose.progress,t=p*p*(3-2*p),kind=pose.kind;
     if (kind==="bench-sit" || kind==="bench-rise") {
@@ -573,7 +592,7 @@ function drawFigure(mesh, figure, actor, time) {
     drawStandingFigure(body,figure,{...actor,x:0,z:0,angle:0,stride:.6,phase:p*8},time);
     const x=mix(pose.x,actor.x,t),z=mix(pose.z,actor.z,t);
     const sink=entering ? t : 1-t;
-    mesh.append(body,x,-1.9*sink+Math.sin(p*Math.PI)*.35,z,actor.angle,actor.scale || 1,-.35*Math.sin(p*Math.PI));
+    mesh.append(body,x,-2.08*sink+Math.sin(p*Math.PI)*.35,z,actor.angle,actor.scale || 1,-.35*Math.sin(p*Math.PI));
     return;
   }
   if (actor.haybale) return;
@@ -605,6 +624,45 @@ function drawFigure(mesh, figure, actor, time) {
   }
 }
 
+// Only the cloth and knees deform. Cache those three parts for the held pose.
+// During sit/rise, interpolate their local vertices before applying actor transforms.
+function seatedParts(figure) {
+  if (figure.seated) return figure.seated;
+  const copy=part=>({data:new Float32Array(part.data)});
+  const body=copy(figure.body), legs=figure.legs.map(copy);
+  for (let n=0;n<body.data.length;n+=9) {
+    const y=body.data[n+1], z=body.data[n+2];
+    if (y>=1.01) continue;
+    const fold=clamp((1.01-y)/.28,0,1);
+    const front=clamp((.1-z)/.25,0,1);
+    // Pull the front over the knees, gathering excess fabric at the seat.
+    body.data[n+1]=Math.max(y,.784+front*.154-Math.max(0,.57-y)*front);
+    body.data[n+2]=z-fold*(.12+front*.185);
+    body.data[n]*=1-.14*fold;
+  }
+  for (const {data} of legs) {
+    for (let n=0;n<data.length;n+=9) {
+      const y=data[n+1], z=data[n+2], bend=clamp((y+.46)/.16,0,1);
+      // Rotate thighs forward, leaving boot soles level above the paving.
+      data[n+1]=mix(y+.235,-z,bend);
+      data[n+2]=mix(z-.38,y,bend);
+      const ny=data[n+4], nz=data[n+5];
+      data[n+4]=mix(ny,-nz,bend);
+      data[n+5]=mix(nz,ny,bend);
+    }
+  }
+  return figure.seated={body,legs};
+}
+
+function bendPart(part, seated, amount) {
+  if (amount===1) return seated;
+  const data=new Float32Array(part.data);
+  for (let n=0;n<data.length;n+=9) {
+    for (let i=n;i<n+6;i++) data[i]=mix(data[i],seated.data[i],amount);
+  }
+  return {data};
+}
+
 function drawStandingFigure(mesh, figure, actor, time, pose=null) {
   const { x, z, stride=0, phase=0, activity, scale=1, seed=1.7 } = actor;
   const sitting=pose?.sitting ?? (actor.bench ? 1 : 0);
@@ -613,29 +671,20 @@ function drawStandingFigure(mesh, figure, actor, time, pose=null) {
   const recoil=stagger<1/7 ? Math.sin(Math.PI*stagger*7) : 0;
   const sway=Math.sin(time*8)*clamp((1-stagger)*8,0,1);
   const angle=strike ? turnTo(actor.angle,pose.angle,clamp(strike*2,0,1)) : actor.angle;
-  const lift = Math.abs(Math.sin(phase))*.036*stride + Math.sin(time*2.1+seed)*.009;
+  const lift = (Math.abs(Math.sin(phase))*.036*stride + (1+Math.sin(time*2.1+seed))*.005)*(1-sitting);
   const talking=activity==="conversation" && !pose;
   const atMarket=activity==="market" && !pose;
   const speaking=talking ? Math.max(0,Math.sin(time*.9+seed))**2 : 0;
   const inspecting=atMarket ? .45+.44*Math.sin(time*1.55+seed) : 0;
   const bargaining=atMarket ? Math.max(0,Math.sin(time*1.1+seed+1.8))**2 : 0;
+  const sink=mesh.instances && (sitting===0 || sitting===1) ? mesh.instances : mesh;
   const local = (part, u, y, v, rotation=0, twist=0) => {
-    mesh.append(part, x+(Math.cos(angle)*u+Math.sin(angle)*v)*scale, (y+lift-.30*sitting)*scale,
-      z+(-Math.sin(angle)*u+Math.cos(angle)*v)*scale, angle+twist, scale, rotation);
+    sink.append(part, x+(Math.cos(angle)*u+Math.sin(angle)*v)*scale, (y+lift-.225*sitting)*scale,
+      z+(-Math.sin(angle)*u+Math.cos(angle)*v)*scale, angle+twist, scale, rotation, mesh.highlight);
   };
-  let torso=figure.body;
-  if (sitting>0) {
-    // Fold coat tails and skirts over the lap as the hips lower.
-    torso=new Mesh(); torso.data=figure.body.data.slice();
-    for (let n=0;n<torso.data.length;n+=9) {
-      const y=torso.data[n+1];
-      if (y<.82) {
-        torso.data[n+1]=mix(y,Math.max(y,.48),sitting);
-        torso.data[n+2]-=(.82-y)*.8*sitting;
-      }
-    }
-  }
-  local(torso,0,0,0,.12*recoil-.09*inspecting+.07*sitting);
+  const seated=sitting>0 ? seatedParts(figure) : null;
+  const torso=seated ? bendPart(figure.body,seated.body,sitting) : figure.body;
+  local(torso,0,0,0,.12*recoil-.09*inspecting);
   local(figure.head,0,1.58-.035*recoil-.025*inspecting,.19*recoil-.14*inspecting,
     (talking ? Math.sin(time*2+seed)*.08 : 0)-.26*recoil+.08*sway-.33*inspecting,
     (talking ? Math.sin(time*.8+seed)*.11 : 0)+.19*sway+.15*bargaining*Math.sin(time*1.8+seed));
@@ -643,23 +692,9 @@ function drawStandingFigure(mesh, figure, actor, time, pose=null) {
     const sign=2*i-1, gait=Math.sin(phase)*sign*stride;
     const gestures=i===1 ? (Math.sin(time*3.3+seed)*.17+.4)*speaking : 0;
     const marketGesture=i===0 ? 1.28*inspecting : (.83+.18*Math.sin(time*5+seed))*bargaining;
-    const armPitch=.55*sitting-gait*.41+gestures+marketGesture+(i===1 ? 1.7 : .35)*strike+.78*recoil+.10*sway*sign;
-    local(figure.arms[i],sign*figure.shoulder,1.445,.168*recoil-.006-.13*inspecting,armPitch);
-    let leg=figure.legs[i];
-    if (sitting>0) {
-      const bent=new Mesh(), pitch=sitting*Math.PI/2;
-      bent.data=leg.data.slice();
-      for (let n=0;n<bent.data.length;n+=9) {
-        const y=leg.data[n+1],z=leg.data[n+2],upper=Math.max(y,-.4),lower=Math.min(0,y+.4);
-        bent.data[n+1]=upper*Math.cos(pitch)-z*Math.sin(pitch)+lower;
-        bent.data[n+2]=upper*Math.sin(pitch)+z*Math.cos(pitch);
-        if (y>-.4) {
-          bent.data[n+4]=leg.data[n+4]*Math.cos(pitch)-leg.data[n+5]*Math.sin(pitch);
-          bent.data[n+5]=leg.data[n+4]*Math.sin(pitch)+leg.data[n+5]*Math.cos(pitch);
-        }
-      }
-      leg=bent;
-    }
+    const armPitch=.63*sitting-gait*.41*(1-sitting)+gestures+marketGesture+(i===1 ? 1.7 : .35)*strike+.78*recoil+.10*sway*sign;
+    local(figure.arms[i],sign*figure.shoulder,1.445,.168*recoil-.006-.13*inspecting,armPitch,sign*.39*sitting);
+    const leg=seated ? bendPart(figure.legs[i],seated.legs[i],sitting) : figure.legs[i];
     local(leg,sign*figure.hip,.821,0,gait*.51*figure.legSwing*(1-sitting));
   }
 }
@@ -689,7 +724,14 @@ function drawElimination(mesh, figure, actor, time, pose) {
     part(figure.legs[i],side*figure.hip,.821,0,leg*figure.legSwing);
   }
   if (shooting && strike>.35) {
-    body.box(figure.shoulder,1.41,-.61*strike,.11,.13,.24,"#544140");
+    // Keep the grip at the new hand position throughout the draw and recoil.
+    const pitch=1.72*strike, twist=-.24*strike;
+    const reach=-.65*Math.sin(pitch)-.068*Math.cos(pitch);
+    const x=figure.shoulder+.032*Math.cos(twist)+reach*Math.sin(twist);
+    const y=1.445-.65*Math.cos(pitch)+.068*Math.sin(pitch);
+    const z=-.006-.032*Math.sin(twist)+reach*Math.cos(twist);
+    body.box(x,y-.055,z,.054,.146,.061,"#544140",twist);
+    body.box(x-.088*Math.sin(twist),y+.055,z-.088*Math.cos(twist),.057,.067,.249,"#494747",twist);
   }
   // Keep boots, sleeves, and head above the paving throughout the collapse.
   let lowest=0;
@@ -1137,7 +1179,7 @@ function boot() {
   const combatFeedback=$("#combat-feedback");
   reticle.style.left=`${50*(1-PLAY_SHIFT_X)}%`;
   const renderer=new Renderer(canvas);
-  const figures=ROSTER.map(outfit=>makeFigure(outfit)), walkingGroups=new Map();
+  const figures=ROSTER.map(prepareFigure), walkingGroups=new Map();
   let city, crowd, sharedZones, drawMap;
   function loadMap(id) {
     city=buildCity(id);
@@ -1160,6 +1202,7 @@ function boot() {
   const stackedRoster=matchMedia("(max-width: 520px)");
   const compactSidebar=matchMedia("(min-width: 521px) and (max-width: 710px)");
   const mesh=new Mesh(), smoke=new Mesh(), walkingGlow=new Mesh();
+  mesh.instances=renderer;
   let selected=0, mode="auth", blend=null, blendMessage="", blendMessageTime=0;
   let elapsed=0, previous=performance.now(), lastMap=-1, lastHeading, lastDistrict;
   let lockedTarget=null, focusHold=null, touchDrag=null, touchAim=matchMedia("(pointer: coarse)").matches;
@@ -1167,15 +1210,15 @@ function boot() {
   let mouseLookFallback=typeof canvas.requestPointerLock!=="function";
   canvas.classList.toggle("mouse-look-fallback",mouseLookFallback);
   const portraitCanvas=document.createElement("canvas");
-  portraitCanvas.width=156; portraitCanvas.height=174;
+  portraitCanvas.width=208; portraitCanvas.height=232;
   let portraitRenderer;
   try { portraitRenderer=new Renderer(portraitCanvas,{portrait:true}); }
   catch (error) { console.warn("Character portrait rendering unavailable",error.message); }
   const renderPortrait=i=>{
     if (!portraitRenderer) return null;
     const portrait=new Mesh();
-    drawFigure(portrait,figures[i],{x:0,z:0,angle:0,seed:0},0);
-    portraitRenderer.draw(portrait,[.92,1.72,-2.59],[0,1.51,0],{fov:.47});
+    drawFigure(portrait,figures[i],{x:0,z:0,angle:Math.PI+.29,seed:0},0);
+    portraitRenderer.draw(portrait,[0,1.92,4],[0,1.56,0],{fov:.264});
     return portraitCanvas.toDataURL("image/png");
   };
   const buttons=ROSTER.map((outfit,i)=>{
@@ -1909,28 +1952,28 @@ function boot() {
       };
       if (playing) for (const bale of city.haybales) drawMarker(bale);
       const citizens=network.id ? network.npcs.values() : crowd.groups.flatMap(group=>group.actors);
-      for (const actor of citizens) {
-        if (actor.invisible || (actor.haybale && actor.animation?.kind!=="hay-enter") || (actor.dead && !actor.animation)) continue;
+      const drawActor=actor=>{
+        if (actor.invisible || (actor.haybale && actor.animation?.kind!=="hay-enter") || (actor.dead && !actor.animation)) return;
         const dx=actor.x-camera.eye[0], dz=actor.z-camera.eye[2];
         const depth=-dx*sin-dz*cos, side=dx*cos-dz*sin;
-        if (depth<-.7 || depth>61 || Math.abs(side)>1.8+depth*span) continue;
+        if (depth< -1.5 || depth>61 || Math.abs(side)>2.4+Math.max(0,depth)*span) return;
         drawMarker(actor);
         addFootprint(mesh,actor.x,actor.z,actor.scale || 1);
-        drawFigure(mesh,crowd.figures[actor.outfit],actor,elapsed);
-      }
-      for (const actor of network.remote.values()) {
-        if (actor.invisible || (actor.haybale && actor.animation?.kind!=="hay-enter") || (actor.dead && !actor.animation)) continue;
-        drawMarker(actor);
-        addFootprint(mesh,actor.x,actor.z,actor.scale || 1);
-        drawFigure(mesh,figures[actor.outfit],actor,elapsed);
-      }
+        const figure=figures[actor.outfit];
+        const vision=network.state?.vision?.[actor.id];
+        const tint=vision === "red" ? [1,.08,.08] : vision === "orange" ? [1,.38,.03] :
+          vision === "blue" ? [.08,.35,1] : actor.hunter_vision ? [1,1,1] : null;
+        drawHighlighted(mesh,depth>22 ? figure.distant : figure,actor,elapsed,tint);
+      };
+      for (const actor of citizens) drawActor(actor);
+      for (const actor of network.remote.values()) drawActor(actor);
       if (mode==="select") {
         const preview={...player,angle:camera.yaw+Math.PI+.24,stride:0};
         addFootprint(mesh,player.x,player.z,player.scale);
         drawStandingFigure(mesh,figures[selected],preview,elapsed);
       } else if (!network.state?.invisible && (!player.haybale || player.animation?.kind==="hay-enter") && (!network.state?.dead || player.animation)) {
         addFootprint(mesh,player.x,player.z,player.scale);
-        drawFigure(mesh,figures[network.state?.outfit ?? selected],{...player,boosted:network.state?.boosted},elapsed);
+        drawHighlighted(mesh,figures[network.state?.outfit ?? selected],{...player,boosted:network.state?.boosted},elapsed,state?.hunter_vision ? [1,1,1] : null);
       }
       const rosterShift=stackedRoster.matches ? -.05 : compactSidebar.matches ? -.65 : -.34;
       // The camera's forward ray projects onto the shifted reticle.

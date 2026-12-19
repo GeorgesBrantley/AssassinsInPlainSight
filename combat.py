@@ -41,6 +41,7 @@ KILL_AWARDS = {
 }
 LOUD_POWERS = {'firecrackers', 'gun', 'smoke'}
 POWERS = {
+    'hunter_vision': dict(name='Hunter Vision', duration=4, cooldown=18, cost=5, description='Reveal your target, other players, and pursuers while glowing white.'),
     'smoke': dict(name='Smoke Cloud', duration=4, cooldown=15, cost=0, description='Create a large plume of smoke.'),
     'disguise': dict(name='Disguise', duration=15, cooldown=15, cost=0, target='character', range=12,
                      description='Copy the targeted character’s appearance.'),
@@ -884,6 +885,7 @@ class Combat:
         result['bench_goal'] = actor.get('bench_goal')
         result['bench'] = actor.get('bench')
         result['bench_seat'] = actor.get('bench_seat')
+        result['hunter_vision'] = self.power_active(actor, 'hunter_vision', now)
         result['boosted'] = self.power_active(actor, 'sprint', now)
         result['busy'] = now < actor.get('busy_until', 0)
         activity = actor.get('activity') if self.active(actor, now) and not result['busy'] else None
@@ -905,7 +907,18 @@ class Combat:
         for power in player.get('powers', []):
             end, ready = player['power_timers'].get(power, (0, 0))
             powers.append(dict(id=power, active=max(0, end-now), cooldown=max(0, ready-max(now, end))))
-        return dict(**self.public(player), score=player['score'], stealth=player['stealth'], powers=powers,
+        vision = {}
+        if self.power_active(player, 'hunter_vision', now):
+            for actor in actors:
+                if actor['id'] == player['id']:
+                    continue
+                if actor['id'] == player['target_id']:
+                    vision[actor['id']] = 'red'
+                elif actor.get('target_id') == player['id'] and actor['kind'] in ('player', 'bot'):
+                    vision[actor['id']] = 'orange'
+                elif actor['kind'] in ('player', 'bot'):
+                    vision[actor['id']] = 'blue'
+        return dict(**self.public(player), vision=vision, score=player['score'], stealth=player['stealth'], powers=powers,
                     stealth_tier=self.stealth_tier(player['stealth']), pursuers=self.pursuer_count(player),
                     hidden_progress=player['hidden_charge']/HIDDEN_GOAL,
                     hidden_awarded=now < player['hidden_awarded_until'],
